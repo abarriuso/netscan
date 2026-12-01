@@ -96,7 +96,7 @@
       "brace-expansion@<1.1.21": "^1.1.21",
       "brace-expansion@>=2.0.0 <2.1.7": "^2.1.7",
       "source-map-js@<1.2.2": "^1.2.2",
-      "minimatch@<11.0.1": "^11.0.1"
+      "minimatch@<11.0.8": "^11.0.8"
     },
     "auditConfig": {
       "ignoreGhsas": [
