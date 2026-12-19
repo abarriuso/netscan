@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import Segmented from '@/components/Segmented'
 import Scene3D, { type HoverTarget, type SceneLabel } from '@/components/Scene3D'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { Geometry, RGBA } from '@/lib/gl/geometry'
@@ -14,7 +15,6 @@ import PanelError from './PanelError'
 type Mode = 'latency' | 'ports' | 'quality'
 
 const CYAN = hex('#2de2e6')
-const AMBER = hex('#ffc44d')
 const SLATE = hex('#5b6573')
 
 /** World width the row of columns spans: the camera backs off to fit it. */
@@ -150,9 +150,6 @@ export default function NetworkSkyline({ refreshKey }: { refreshKey: number }) {
       )
       // Not verified yet: a hairline of amber along the top's front edge,
       // enough to spot without turning a fresh install's map yellow.
-      if (!c.d.trusted) {
-        g.column(c.x, c.z, colW * 1.04, colW * 1.04, 0.035, rgba(AMBER, 1, 0.9), rgba(AMBER, 1), rgba(AMBER, 1, 0.9), 1, false, h)
-      }
       // Light falling from the column onto the floor.
       g.pool(c.x, c.z, colW * (1.6 + Math.min(h, 4) * 0.25), rgba(base, 0.22 * k * tw))
     }
@@ -165,7 +162,8 @@ export default function NetworkSkyline({ refreshKey }: { refreshKey: number }) {
       pos: (tw: number): Vec3 => [c.x, Math.max(0.02, c.h * tw) + 0.35, c.z],
       node: (
         <div className={`flex flex-col items-center text-center leading-tight ${hovered && hovered !== c.d.mac ? 'opacity-40' : ''}`}>
-          <span className={`text-[13px] font-medium tabular-nums ${c.d.online ? 'text-foreground' : 'text-muted-foreground'}`}>
+          <span className={`flex items-center gap-1.5 text-[13px] font-medium tabular-nums ${c.d.online ? 'text-foreground' : 'text-muted-foreground'}`}>
+            {!c.d.trusted && <i className="h-1.5 w-1.5 rounded-full bg-warn" title={t('sky_untrusted')} />}
             {fmtValue(c)}
           </span>
           <span className="block max-w-[var(--label-w)] truncate text-[11px] text-muted-foreground">{nameOf(c.d)}</span>
@@ -231,20 +229,7 @@ export default function NetworkSkyline({ refreshKey }: { refreshKey: number }) {
         </div>
         <div className="flex items-center gap-5">
           <Legend />
-          <div role="radiogroup" aria-label={t('sky_heightIs')} className="flex items-center gap-1">
-            {MODES.map((m) => (
-              <button
-                key={m}
-                role="radio"
-                aria-checked={mode === m}
-                onClick={() => setMode(m)}
-                className={`nav-tab relative px-2.5 py-1.5 text-[13px] transition-colors ${mode === m ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-                data-state={mode === m ? 'active' : undefined}
-              >
-                {modeLabel(m)}
-              </button>
-            ))}
-          </div>
+          <Segmented label={t('sky_heightIs')} value={mode} onChange={setMode} options={MODES.map((m) => ({ value: m, label: modeLabel(m) }))} />
         </div>
       </div>
       <PanelError error={error} />
@@ -282,7 +267,7 @@ export default function NetworkSkyline({ refreshKey }: { refreshKey: number }) {
           {t('sky_on')}
         </span>
         <span className="flex items-center gap-1.5">
-          <i className="h-[2px] w-3 bg-warn" />
+          <i className="h-1.5 w-1.5 rounded-full bg-warn" />
           {t('sky_untrusted')}
         </span>
         <span className="flex items-center gap-1.5">
@@ -297,20 +282,26 @@ export default function NetworkSkyline({ refreshKey }: { refreshKey: number }) {
 /** Without WebGL2: the same columns as plain bars. */
 function FlatSkyline({ cols, fmt }: { cols: Col[]; fmt: (c: Col) => string }) {
   const max = Math.max(...cols.map((c) => c.h), 1)
+  // Horizontal rows: names stay readable on a phone, however many devices.
   return (
-    <div className="mt-6 flex h-64 items-end gap-2 overflow-x-auto">
+    <div className="mt-6 divide-y divide-white/[0.06]">
       {cols.map((c) => (
         <button
           key={c.d.mac}
           onClick={() => openDeviceDetail(c.d.mac)}
-          className="flex min-w-[48px] flex-1 flex-col items-center justify-end gap-1 text-center"
+          className="grid w-full grid-cols-[minmax(0,9rem)_1fr_4.5rem] items-center gap-3 py-2 text-left transition-colors hover:bg-white/[0.03]"
         >
-          <span className="text-xs tabular-nums">{fmt(c)}</span>
-          <span
-            className={`w-full ${c.d.online ? (c.d.trusted ? 'bg-primary' : 'bg-warn') : 'bg-white/10'}`}
-            style={{ height: `${(c.h / max) * 180}px` }}
-          />
-          <span className="w-full truncate text-[10px] text-muted-foreground">{nameOf(c.d)}</span>
+          <span className="flex min-w-0 items-center gap-1.5 text-[13px]">
+            {c.d.online && !c.d.trusted && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn" />}
+            <span className={`truncate ${c.d.online ? 'text-foreground' : 'text-muted-foreground'}`}>{nameOf(c.d)}</span>
+          </span>
+          <span className="h-[3px] overflow-hidden rounded-full bg-white/[0.06]">
+            <span
+              className={`block h-full rounded-full ${c.d.online ? 'bg-primary' : 'bg-white/20'}`}
+              style={{ width: `${Math.max((c.h / max) * 100, c.h > 0 ? 2 : 0)}%` }}
+            />
+          </span>
+          <span className="text-right text-[13px] tabular-nums text-muted-foreground">{fmt(c)}</span>
         </button>
       ))}
     </div>

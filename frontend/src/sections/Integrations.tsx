@@ -62,7 +62,7 @@ function IntegrationManager({ onChanged }: { onChanged: () => void }) {
       right={
         <button
           onClick={openCreate}
-          className="flex items-center gap-1.5 rounded-none bg-primary px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-hard-cyan transition-[filter,transform,box-shadow] hover:-translate-x-[1px] hover:-translate-y-[1px] hover:brightness-110"
+          className="flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 font-mono text-xs first-letter:uppercase text-primary-foreground shadow-hard-cyan transition-[filter,transform,box-shadow] hover:-translate-x-[1px] hover:-translate-y-[1px] hover:brightness-110"
         >
           <Plus className="h-3.5 w-3.5" />
           {t('add')}
@@ -146,7 +146,7 @@ export default function Integrations() {
           {(pve ?? []).length === 0 && !pveError && <p className="text-sm text-muted-foreground">{t('noInstances')}</p>}
           {(pve ?? []).map((inst) =>
             inst.error ? (
-              <div key={inst.name} className="rounded-none border border-destructive/40 p-3 text-xs">
+              <div key={inst.name} className="rounded-md border border-destructive/40 p-3 text-xs">
                 <span className="font-semibold">{inst.name}</span>
                 <span className="ml-2 rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold text-white">error</span>
                 <p className="mt-1 text-muted-foreground">{inst.error}</p>
@@ -181,7 +181,7 @@ export default function Integrations() {
           {(tnas ?? []).length === 0 && !tnasError && <p className="text-sm text-muted-foreground">{t('noInstances')}</p>}
           {(tnas ?? []).map((inst) =>
             inst.error ? (
-              <div key={inst.name} className="rounded-none border border-destructive/40 p-3 text-xs">
+              <div key={inst.name} className="rounded-md border border-destructive/40 p-3 text-xs">
                 <span className="font-semibold">{inst.name}</span>
                 <span className="ml-2 rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold text-white">error</span>
                 <p className="mt-1 text-muted-foreground">{inst.error}</p>
@@ -227,7 +227,7 @@ export default function Integrations() {
           {(ag ?? []).length === 0 && !agError && <p className="text-sm text-muted-foreground">{t('noInstances')}</p>}
           {(ag ?? []).map((inst) =>
             inst.error ? (
-              <div key={inst.name} className="rounded-none border border-destructive/40 p-3 text-xs">
+              <div key={inst.name} className="rounded-md border border-destructive/40 p-3 text-xs">
                 <span className="font-semibold">{inst.name}</span>
                 <span className="ml-2 rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold text-white">error</span>
                 <p className="mt-1 text-muted-foreground">{inst.error}</p>
@@ -273,7 +273,7 @@ export default function Integrations() {
           {(ph ?? []).length === 0 && !phError && <p className="text-sm text-muted-foreground">{t('noInstances')}</p>}
           {(ph ?? []).map((inst) =>
             inst.error ? (
-              <div key={inst.name} className="rounded-none border border-destructive/40 p-3 text-xs">
+              <div key={inst.name} className="rounded-md border border-destructive/40 p-3 text-xs">
                 <span className="font-semibold">{inst.name}</span>
                 <span className="ml-2 rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold text-white">error</span>
                 <p className="mt-1 text-muted-foreground">{inst.error}</p>
@@ -314,9 +314,9 @@ export default function Integrations() {
 ${b.error}` : b.url}
                 target="_blank"
                 rel="noreferrer"
-                className="flex flex-col items-center gap-2 rounded-none border border-border bg-secondary/60 p-3 text-center transition-colors hover:border-primary/50 hover:bg-secondary"
+                className="flex flex-col items-center gap-2 rounded-md border border-border bg-secondary/60 p-3 text-center transition-colors hover:border-primary/50 hover:bg-secondary"
               >
-                <div className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-none bg-white/10">
+                <div className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-md bg-white/10">
                   {b.logo_url ? (
                     <img src={b.logo_url} alt="" className="h-full w-full object-cover" />
                   ) : (

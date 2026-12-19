@@ -21,7 +21,7 @@ export default function CapabilitiesBar() {
             <Tooltip>
               <TooltipTrigger>
                 <span
-                  className={`flex items-center gap-2 rounded-none border px-3.5 py-2.5 font-mono text-[12px] font-semibold uppercase tracking-wide ${
+                  className={`flex items-center gap-2 rounded-md border px-3.5 py-2.5 font-mono text-[12px] font-semibold first-letter:uppercase ${
                     tool.available
                       ? 'border-primary/40 bg-primary/[0.06] text-foreground shadow-[inset_0_0_0_1px_rgba(45,226,230,0.08)]'
                       : 'border-border bg-secondary/40 opacity-40'

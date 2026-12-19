@@ -41,7 +41,7 @@ export default function LogConsole() {
           const el = e.currentTarget
           wasAtBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24
         }}
-        className="max-h-[210px] overflow-y-auto rounded-none border border-border bg-black/50 p-3.5 font-mono text-[12px] leading-[1.85]"
+        className="max-h-[210px] overflow-y-auto rounded-md border border-border bg-black/50 p-3.5 font-mono text-[12px] leading-[1.85]"
       >
         {lines.length === 0 ? (
           <p className="text-muted-foreground">{t('noActivity')}</p>

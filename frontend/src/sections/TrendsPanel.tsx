@@ -64,18 +64,18 @@ function TrendChart({
                 <stop offset="100%" stopColor={color} stopOpacity={0.02} />
               </linearGradient>
             </defs>
-            <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+            <CartesianGrid stroke="rgba(255,255,255,0.05)" vertical={false} />
             <XAxis
               dataKey="t"
               tickFormatter={(v: string) => fmtTime(v, withDate)}
-              tick={{ fill: 'rgba(255,255,255,0.42)', fontSize: 10 }}
+              tick={{ fill: 'rgba(232,236,240,0.6)', fontSize: 11 }}
               tickLine={false}
               axisLine={false}
               minTickGap={40}
             />
             <YAxis
               width={42}
-              tick={{ fill: 'rgba(255,255,255,0.42)', fontSize: 10 }}
+              tick={{ fill: 'rgba(232,236,240,0.6)', fontSize: 11 }}
               tickLine={false}
               axisLine={false}
               domain={['auto', 'auto']}
@@ -83,11 +83,11 @@ function TrendChart({
             <Tooltip
               cursor={{ stroke: color, strokeOpacity: 0.4 }}
               contentStyle={{
-                background: 'rgba(11,13,17,0.96)',
-                border: '1px solid rgba(45,226,230,0.35)',
-                borderRadius: 2,
+                background: 'rgba(12,14,18,0.95)',
+                border: '1px solid rgba(255,255,255,0.1)',
+                borderRadius: 6,
                 fontSize: 12,
-                fontFamily: 'JetBrains Mono',
+                fontFamily: 'Geist Mono Variable, monospace',
               }}
               labelStyle={{ color: 'rgba(233,236,241,0.6)' }}
               labelFormatter={(v) => fmtTime(String(v), true)}
@@ -134,13 +134,13 @@ export default function TrendsPanel({ refreshKey }: { refreshKey: number }) {
   return (
     <div className="space-y-2">
       <PanelError error={error || scanErr} />
-      <div className="grid gap-[18px] md:grid-cols-2 xl:grid-cols-3">
-        <TrendChart title={t('trAvgLatency')} unit=" ms" color="#22d3ee" gradientId="tr-lat" data={points} dataKey="avg_latency_ms" decimals={1} />
-        <TrendChart title={t('trAvgQuality')} unit="/100" color="#38bdf8" gradientId="tr-q" data={points} dataKey="avg_quality" />
-        <TrendChart title={t('trAvgThroughput')} unit=" Mbps" color="#2de2e6" gradientId="tr-tp" data={points} dataKey="avg_throughput_mbps" />
-        <TrendChart title={t('trDevicesPerScan')} unit="" color="#94a3b8" gradientId="tr-dev" data={scanRows} dataKey="total_devices" />
-        <TrendChart title={t('trDevicesResponding')} unit="" color="#34d399" gradientId="tr-on" data={points} dataKey="devices_responding" />
-        <TrendChart title={t('trPacketLoss')} unit=" %" color="#fbbf24" gradientId="tr-loss" data={points} dataKey="avg_packet_loss_pct" decimals={1} />
+      <div className="grid gap-x-12 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
+        <TrendChart title={t('trAvgLatency')} unit=" ms" color="#2de2e6" gradientId="tr-lat" data={points} dataKey="avg_latency_ms" decimals={1} />
+        <TrendChart title={t('trAvgQuality')} unit="/100" color="#5cc8ff" gradientId="tr-q" data={points} dataKey="avg_quality" />
+        <TrendChart title={t('trAvgThroughput')} unit=" Mbps" color="#2dd4bf" gradientId="tr-tp" data={points} dataKey="avg_throughput_mbps" />
+        <TrendChart title={t('trDevicesPerScan')} unit="" color="#c9d4de" gradientId="tr-dev" data={scanRows} dataKey="total_devices" />
+        <TrendChart title={t('trDevicesResponding')} unit="" color="#4adea0" gradientId="tr-on" data={points} dataKey="devices_responding" />
+        <TrendChart title={t('trPacketLoss')} unit=" %" color="#ffc44d" gradientId="tr-loss" data={points} dataKey="avg_packet_loss_pct" decimals={1} />
       </div>
     </div>
   )

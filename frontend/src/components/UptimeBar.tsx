@@ -2,7 +2,7 @@ import { fmtAvailability, fmtMs } from '@/lib/format'
 import type { UptimeSlot } from '@/types'
 
 function slotClass(pct: number | null): string {
-  if (pct == null) return 'bg-white/[0.06]'
+  if (pct == null) return 'bg-white/[0.05]'
   if (pct >= 99.5) return 'bg-ok/80'
   if (pct >= 95) return 'bg-[#a3e635]/70'
   if (pct >= 80) return 'bg-warn/80'
@@ -40,7 +40,7 @@ export default function UptimeBar({
       {slots.map((s) => (
         <div
           key={s.start}
-          className={`min-w-[2px] flex-1 ${slotClass(s.availability_pct)} transition-colors hover:brightness-125`}
+          className={`min-w-[2px] flex-1 rounded-[1px] ${slotClass(s.availability_pct)} transition-[filter] hover:brightness-150`}
           title={
             `${fmtRange(s.start, slotS, locale)}\n` +
             (s.availability_pct == null

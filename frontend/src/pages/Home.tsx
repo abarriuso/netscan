@@ -23,6 +23,7 @@ const LogConsole = lazy(() => import('@/sections/LogConsole'))
 const TerminalDock = lazy(() => import('@/sections/TerminalDock'))
 const LiveView = lazy(() => import('@/sections/LiveView'))
 const AnalyticsPanel = lazy(() => import('@/sections/AnalyticsPanel'))
+const PortMatrix = lazy(() => import('@/sections/PortMatrix'))
 const TrendsPanel = lazy(() => import('@/sections/TrendsPanel'))
 const ServicesPanel = lazy(() => import('@/sections/ServicesPanel'))
 const Integrations = lazy(() => import('@/sections/Integrations'))
@@ -182,6 +183,7 @@ export default function Home() {
 
           <TabsContent value="analitica" className={PANEL}>
             <Suspense fallback={<PanelFallback />}>
+              <PortMatrix refreshKey={refreshKey} />
               <TrendsPanel refreshKey={refreshKey} />
               <AnalyticsPanel refreshKey={refreshKey} />
               <ServicesPanel refreshKey={refreshKey} />

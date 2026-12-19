@@ -9,7 +9,7 @@ import PanelError from './PanelError'
 import { useI18n } from '@/i18n/context'
 
 function Sub({ children }: { children: React.ReactNode }) {
-  return <span className="block text-xs text-muted-foreground/80">{children}</span>
+  return <span className="block text-xs leading-relaxed text-muted-foreground">{children}</span>
 }
 
 const rx = (n: NetIface) => n.rx_bytes_per_s ?? n.down_bps
@@ -45,7 +45,7 @@ export default function SystemStatus() {
             {online ? t('connected') : t('disconnected')}
           </span>
           {s?.host && (
-            <Badge variant="outline" className="border-white/15 font-mono text-[10px]">
+            <Badge variant="outline" className="rounded-full border-white/10 font-mono text-[11px] font-normal text-muted-foreground">
               {s.host.hostname}
             </Badge>
           )}
@@ -57,7 +57,7 @@ export default function SystemStatus() {
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
         {/* CPU */}
         <div className="flex flex-col gap-2.5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs text-muted-foreground first-letter:uppercase">
             CPU — {cpuPct.toFixed(0)} %
           </span>
           {s?.cpu?.per_core && s.cpu.per_core.length > 0 && (
@@ -85,8 +85,8 @@ export default function SystemStatus() {
         {/* Memory & disk */}
         <div className="flex flex-col gap-3">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t('memory')}</span>
-            <div className="text-xl font-extrabold leading-tight">
+            <span className="text-xs text-muted-foreground first-letter:uppercase">{t('memory')}</span>
+            <div className="mt-1 text-[28px] font-light leading-tight tracking-tight">
               {fmtBytes(s?.memory?.used)}{' '}
               <span className="text-[13px] font-semibold text-muted-foreground">/ {fmtBytes(s?.memory?.total)}</span>
             </div>
@@ -105,7 +105,7 @@ export default function SystemStatus() {
 
         {/* Network I/O */}
         <div className="flex flex-col gap-2.5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs text-muted-foreground first-letter:uppercase">
             {t('network')}
             {mainIface ? ` — ${mainIface.name}` : ''}
           </span>
@@ -113,16 +113,16 @@ export default function SystemStatus() {
             <>
               <div className="flex gap-5">
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-[11px] font-bold" style={{ color: 'var(--accent-cyan)' }}>
+                  <span className="text-xs" style={{ color: 'var(--accent-cyan)' }}>
                     ↓ {t('down')}
                   </span>
-                  <span className="text-lg font-extrabold leading-none">{fmtByteRate(rx(mainIface))}</span>
+                  <span className="whitespace-nowrap text-[20px] font-light leading-none tracking-tight">{fmtByteRate(rx(mainIface))}</span>
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-[11px] font-bold" style={{ color: 'var(--accent-slate)' }}>
+                  <span className="text-xs" style={{ color: 'var(--accent-slate)' }}>
                     ↑ {t('up')}
                   </span>
-                  <span className="text-lg font-extrabold leading-none">{fmtByteRate(tx(mainIface))}</span>
+                  <span className="whitespace-nowrap text-[20px] font-light leading-none tracking-tight">{fmtByteRate(tx(mainIface))}</span>
                 </div>
               </div>
               <Sub>
@@ -143,7 +143,7 @@ export default function SystemStatus() {
 
         {/* Backend */}
         <div className="flex flex-col gap-2.5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">backend</span>
+          <span className="text-xs text-muted-foreground first-letter:uppercase">backend</span>
           <Sub>
             netscan v{server?.version ?? '—'} · uptime {fmtDuration(server?.uptime_seconds)}
           </Sub>
@@ -168,7 +168,7 @@ export default function SystemStatus() {
       </div>
 
       {others.length > 0 && (
-        <div className="mt-5 space-y-1.5 border-t border-white/10 pt-4">
+        <div className="mt-6 space-y-2 border-t border-white/[0.07] pt-4">
           {others.map((n) => (
             <div key={n.name} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
               <span className="flex w-40 items-center gap-1.5 truncate font-mono" title={n.name}>
@@ -178,7 +178,7 @@ export default function SystemStatus() {
               <span className="w-32 font-mono text-muted-foreground">{n.ipv4 || '—'}</span>
               <span className="font-mono text-foreground/80">↓ {fmtByteRate(rx(n))}</span>
               <span className="font-mono text-muted-foreground">↑ {fmtByteRate(tx(n))}</span>
-              <span className="font-mono text-muted-foreground/70">Σ {fmtBytes(n.bytes_recv + n.bytes_sent)}</span>
+              <span className="font-mono text-muted-foreground">Σ {fmtBytes(n.bytes_recv + n.bytes_sent)}</span>
             </div>
           ))}
         </div>

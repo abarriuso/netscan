@@ -18,7 +18,7 @@ import type {
 import { useI18n, type TextKey } from '@/i18n/context'
 
 const input =
-  'h-8 min-w-0 flex-1 rounded-none border border-border bg-secondary px-2 font-mono text-xs outline-none focus:border-primary/60'
+  'h-8 min-w-0 flex-1 rounded-md border border-border bg-secondary px-2 font-mono text-xs outline-none focus:border-primary/60'
 
 function useRunner<T>() {
   const [result, setResult] = useState<T | null>(null)
@@ -76,7 +76,7 @@ function ToolCard({
         <button
           type="submit"
           disabled={busy}
-          className="press flex h-8 items-center gap-1.5 rounded-none bg-primary px-3 font-mono text-[11px] font-bold uppercase tracking-wider text-primary-foreground disabled:opacity-50"
+          className="press flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs first-letter:uppercase text-primary-foreground disabled:opacity-50"
         >
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
           {busy ? t('toolRunning') : t('toolRun')}

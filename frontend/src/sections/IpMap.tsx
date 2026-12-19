@@ -10,9 +10,9 @@ import { useI18n } from '@/i18n/context'
 const CELL: Record<IpState, string> = {
   network: 'bg-white/[0.04] text-muted-foreground/40',
   broadcast: 'bg-white/[0.04] text-muted-foreground/40',
-  gateway: 'bg-primary/80 text-primary-foreground',
-  self: 'bg-[color:var(--accent-magenta)]/80 text-white',
-  online: 'bg-ok/70 text-[#04130c]',
+  gateway: 'bg-foreground text-background',
+  self: 'bg-sky-300 text-[#04121a]',
+  online: 'bg-primary/75 text-primary-foreground',
   offline: 'bg-warn/45 text-[#1c1406]',
   free: 'bg-white/[0.03] text-muted-foreground/45 hover:bg-white/[0.08]',
 }

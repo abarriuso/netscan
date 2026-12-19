@@ -32,7 +32,7 @@ export function fmtDuration(seconds: number | null | undefined): string {
   const m = Math.floor((s % 3600) / 60)
   if (d > 0) return `${d} d ${h} h`
   if (h > 0) return `${h} h ${String(m).padStart(2, '0')} min`
-  return `${m} min ${s % 60} s`
+  return s % 60 ? `${m} min ${s % 60} s` : `${m} min`
 }
 
 /** Bytes with IEC prefixes: 512 B · 3.4 KiB · 12.0 MiB */

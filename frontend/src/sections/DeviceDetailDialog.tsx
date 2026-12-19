@@ -13,6 +13,7 @@ import { fmtAvailability, fmtDateTime, fmtDuration, fmtMs, fmtMbps, fmtPct } fro
 import type { MetricSamplePoint } from '@/types'
 import { FactorList, RiskBadge } from './SecurityPanel'
 import { useI18n } from '@/i18n/context'
+import { wakeDevice } from '@/lib/wake'
 
 function fmtT(iso: string): string {
   const d = new Date(iso)
@@ -24,11 +25,11 @@ function fmtT(iso: string): string {
 }
 
 const TOOLTIP_STYLE = {
-  background: 'rgba(11,13,17,0.96)',
-  border: '1px solid rgba(45,226,230,0.35)',
-  borderRadius: 2,
+  background: 'rgba(12,14,18,0.95)',
+  border: '1px solid rgba(255,255,255,0.1)',
+  borderRadius: 6,
   fontSize: 12,
-  fontFamily: 'JetBrains Mono',
+  fontFamily: 'Geist Mono Variable, monospace',
 }
 
 function Mini({
@@ -125,14 +126,14 @@ function NotesEditor({ mac, initial, btn }: { mac: string; initial: string; btn:
   }
   return (
     <div>
-      <label className="mb-1 block font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground">{t('ddNotes')}</label>
+      <label className="mb-1 block text-xs first-letter:uppercase text-muted-foreground">{t('ddNotes')}</label>
       <div className="flex gap-2">
         <textarea
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={2}
           maxLength={2000}
-          className="min-w-0 flex-1 rounded-none border border-border bg-secondary p-2 font-mono text-xs outline-none focus:border-primary/60"
+          className="min-w-0 flex-1 rounded-md border border-border bg-secondary p-2 font-mono text-xs outline-none focus:border-primary/60"
         />
         <button className={btn} onClick={save} disabled={notes === initial}>
           {t('save')}
@@ -187,17 +188,11 @@ function DeviceDetailDialog({ mac }: { mac: string }) {
       setTesting(false)
     }
   }
-  const wake = async () => {
-    if (!dev) return
-    try {
-      const r = await api.wake(dev.mac)
-      toast(t('wolSent'), { description: `${name} · UDP ${r.broadcast ?? ''}:9` })
-    } catch (e) {
-      toast.error(t('wolFailed'), { description: (e as Error).message })
-    }
+  const wake = () => {
+    if (dev) void wakeDevice(dev.mac, name, t)
   }
   const btn =
-    'press flex items-center gap-1.5 rounded-none border border-border bg-secondary px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-50'
+    'press flex items-center gap-1.5 rounded-md border border-border bg-secondary px-2.5 py-1.5 font-mono text-[11px] text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-50'
 
   return (
     <Dialog open onOpenChange={(o) => !o && closeDeviceDetail()}>
@@ -208,7 +203,7 @@ function DeviceDetailDialog({ mac }: { mac: string }) {
             {name}
             {profile && <RiskBadge score={profile.risk.score} level={profile.risk.level} />}
             {dev && (
-              <span className={`border px-1.5 py-0.5 font-mono text-[10.5px] uppercase ${dev.online ? 'border-ok/50 text-ok' : 'border-destructive/50 text-destructive'}`}>
+              <span className={`rounded-full border px-2 py-0.5 font-mono text-[11px] ${dev.online ? 'border-ok/50 text-ok' : 'border-destructive/50 text-destructive'}`}>
                 {dev.online ? 'up' : 'down'}
                 {profile?.live?.method ? ` · ${profile.live.method}` : ''}
               </span>
@@ -229,7 +224,11 @@ function DeviceDetailDialog({ mac }: { mac: string }) {
             <Gauge className={`h-3.5 w-3.5 ${testing ? 'animate-spin' : ''}`} />
             {t('speedtestTitle')}
           </button>
-          <button className={btn} onClick={wake} disabled={!dev}>
+          <button
+            className={dev && !dev.online ? `${btn} border-primary/60 bg-primary/10 text-primary` : btn}
+            onClick={wake}
+            disabled={!dev}
+          >
             <Power className="h-3.5 w-3.5" /> Wake-on-LAN
           </button>
         </div>
@@ -240,13 +239,13 @@ function DeviceDetailDialog({ mac }: { mac: string }) {
               was painted over the tab content. */}
           <TabsList
             data-testid="device-tabs"
-            className="grid h-auto w-full grid-cols-3 gap-0 rounded-none border border-border bg-card p-0 sm:grid-cols-6"
+            className="grid h-auto w-full grid-cols-3 gap-0 rounded-md border border-border bg-card p-0 sm:grid-cols-6"
           >
             {(['overview', 'uptime', 'metrics', 'services', 'risk', 'timeline'] as const).map((k) => (
               <TabsTrigger
                 key={k}
                 value={k}
-                className="h-auto min-w-0 truncate rounded-none border-r border-border/70 px-3 py-2 font-mono text-[11px] uppercase tracking-wider data-[state=active]:bg-primary/[0.08] data-[state=active]:text-primary"
+                className="h-auto min-w-0 truncate rounded-md border-r border-border/70 px-3 py-2 text-xs first-letter:uppercase data-[state=active]:bg-primary/[0.08] data-[state=active]:text-primary"
               >
                 {t(`dd_${k}` as const)}
               </TabsTrigger>
@@ -289,7 +288,7 @@ function DeviceDetailDialog({ mac }: { mac: string }) {
                 <div className="grid grid-cols-2 gap-2 font-mono text-xs sm:grid-cols-4">
                   {(['1h', '24h', '7d', '30d'] as const).map((w) => (
                     <div key={w} className="border border-border/70 px-3 py-2">
-                      <span className="block text-[10px] uppercase text-muted-foreground">{w}</span>
+                      <span className="block text-[11px] text-muted-foreground first-letter:uppercase">{w}</span>
                       <span className="text-[15px] font-bold">{fmtAvailability(up.windows[w].availability_pct)}</span>
                       <span className="block text-[10px] text-muted-foreground">{t('uptimeCov', (up.windows[w].coverage_pct ?? 0).toFixed(1))}</span>
                     </div>
@@ -347,7 +346,7 @@ function DeviceDetailDialog({ mac }: { mac: string }) {
             {profile && (
               <>
                 <table className="w-full font-mono text-xs">
-                  <thead className="text-left text-[10.5px] uppercase tracking-wider text-muted-foreground">
+                  <thead className="text-left text-xs first-letter:uppercase text-muted-foreground">
                     <tr>
                       <th className="py-1 font-medium">{t('colPorts')}</th>
                       <th className="font-medium">{t('ddService')}</th>

@@ -98,7 +98,7 @@ function Line({ line, open, onToggle }: { line: FeedLine; open: boolean; onToggl
       >
         <span className="shrink-0 tabular-nums text-muted-foreground/60">{fmtClockMs(line.t)}</span>
         <span
-          className={`w-[22px] shrink-0 text-center text-[10px] font-bold ${line.origin === 'back' ? 'text-primary/80' : 'text-[color:var(--accent-magenta)]/80'}`}
+          className={`w-[22px] shrink-0 text-center text-[10px] font-bold ${line.origin === 'back' ? 'text-primary/80' : 'text-sky-300'}`}
           title={line.origin === 'back' ? 'backend' : 'frontend'}
         >
           {line.origin === 'back' ? 'BE' : 'FE'}
@@ -109,7 +109,7 @@ function Line({ line, open, onToggle }: { line: FeedLine; open: boolean; onToggl
         {hasData && <span className="shrink-0 text-[10px] text-muted-foreground/50 opacity-0 group-hover:opacity-100">{open ? '−' : '+'}{'{}'}</span>}
       </button>
       {open && hasData && (
-        <pre className="mb-1 ml-[150px] overflow-x-auto rounded-none border border-border/60 bg-black/40 p-2 text-[11px] text-muted-foreground">
+        <pre className="mb-1 ml-[150px] overflow-x-auto rounded-md border border-border/60 bg-black/40 p-2 text-[11px] text-muted-foreground">
           {JSON.stringify(line.data, null, 2)}
         </pre>
       )}
@@ -269,7 +269,7 @@ export default function TerminalDock() {
     })
 
   const chip = (active: boolean) =>
-    `rounded-none border px-2 py-0.5 text-[10.5px] uppercase tracking-wider transition-colors ${active ? 'border-primary/60 bg-primary/[0.12] text-primary' : 'border-border text-muted-foreground hover:text-foreground'}`
+    `rounded-md border px-2 py-0.5 text-xs first-letter:uppercase transition-colors ${active ? 'border-primary/60 bg-primary/[0.12] text-primary' : 'border-border text-muted-foreground hover:text-foreground'}`
 
   return (
     <>
@@ -291,10 +291,10 @@ export default function TerminalDock() {
         <div className="flex h-[38px] items-center gap-3 px-3 sm:px-4">
           <button onClick={toggleOpen} className="press flex shrink-0 items-center gap-2 text-primary" aria-expanded={open}>
             <SquareTerminal className="h-4 w-4" />
-            <span className="hidden text-[11px] font-bold uppercase tracking-[0.16em] sm:inline">{t('termTitle')}</span>
+            <span className="hidden text-xs first-letter:uppercase sm:inline">{t('termTitle')}</span>
             {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
           </button>
-          <span className={`flex shrink-0 items-center gap-1.5 border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${streamPill.cls}`}>
+          <span className={`flex shrink-0 items-center gap-1.5 border px-1.5 py-0.5 text-xs first-letter:uppercase ${streamPill.cls}`}>
             <span className={`h-1.5 w-1.5 ${streamPill.dot} ${stream === 'live' ? 'animate-pulse' : ''}`} />
             {streamPill.label}
           </span>

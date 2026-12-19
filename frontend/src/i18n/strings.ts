@@ -666,6 +666,17 @@ const en = {
   sky_aria: (n: number, mode: string) => `3D chart of ${n} devices as columns; the height is ${mode.toLowerCase()}.`,
   liveAria: (lan: string, gw: string, wan: string, seconds: number) =>
     `3D chart of the last ${Math.round(seconds / 60)} min of round-trip times. Now: LAN ${lan}, gateway ${gw}, Internet ${wan}.`,
+  wakeShort: 'Wake',
+
+  pm_title: 'Who exposes what',
+  pm_hint: 'Each row is a device with open ports, each column a port: a block stands where that device answers. Amber ports are risky on a LAN (SMB, RDP, Telnet, databases…). Drag to turn, click a block to open the device.',
+  pm_open: 'Open port',
+  pm_riskyShort: 'Risky port',
+  pm_risky: 'Risky to expose on a LAN',
+  pm_empty: 'No open ports found yet. A scan with port discovery fills this in.',
+  pm_onDevices: (n: number) => `Open on ${n} device${n === 1 ? '' : 's'}`,
+  pm_more: (n: number) => `${n} more devices with open ports are not drawn.`,
+  pm_aria: (rows: number, cols: number) => `3D matrix of ${rows} devices by ${cols} open ports.`,
   // @@EN@@
 }
 
@@ -1187,6 +1198,17 @@ const es: Dict = {
   sky_aria: (n: number, mode: string) => `Gráfica 3D de ${n} equipos en columnas; la altura es ${mode.toLowerCase()}.`,
   liveAria: (lan: string, gw: string, wan: string, seconds: number) =>
     `Gráfica 3D de los últimos ${Math.round(seconds / 60)} min de tiempos de ida y vuelta. Ahora: LAN ${lan}, gateway ${gw}, Internet ${wan}.`,
+  wakeShort: 'Despertar',
+
+  pm_title: 'Quién expone qué',
+  pm_hint: 'Cada fila es un equipo con puertos abiertos y cada columna un puerto: hay un bloque donde ese equipo responde. Los puertos ámbar son arriesgados en una LAN (SMB, RDP, Telnet, bases de datos…). Arrastra para girar y haz clic en un bloque para abrir el equipo.',
+  pm_open: 'Puerto abierto',
+  pm_riskyShort: 'Puerto arriesgado',
+  pm_risky: 'Arriesgado de exponer en una LAN',
+  pm_empty: 'Aún no hay puertos abiertos. Un escaneo con descubrimiento de puertos rellena esto.',
+  pm_onDevices: (n: number) => `Abierto en ${n} equipo${n === 1 ? '' : 's'}`,
+  pm_more: (n: number) => `Hay ${n} equipos más con puertos abiertos que no se dibujan.`,
+  pm_aria: (rows: number, cols: number) => `Matriz 3D de ${rows} equipos por ${cols} puertos abiertos.`,
   // @@ES@@
 }
 

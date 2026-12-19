@@ -221,7 +221,7 @@ export default function Tour({
         className="absolute cursor-pointer border-2 border-primary/70 bg-[rgb(9_11_15/0.98)] p-4 font-mono shadow-[6px_6px_0_0_rgba(45,226,230,0.25)] outline-none"
       >
         {/* header: mission counter + segmented progress, like a quest log */}
-        <div className="mb-2 flex items-center justify-between gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+        <div className="mb-2 flex items-center justify-between gap-3 text-xs first-letter:uppercase text-primary">
           <span>
             {t('tourLabel')} · {t('tourMission', index + 1, STEPS.length)}
           </span>
@@ -243,7 +243,7 @@ export default function Tour({
           ))}
         </div>
 
-        <h2 id="tour-title" className="flex items-center gap-2 font-display text-[17px] font-extrabold tracking-tight text-foreground">
+        <h2 id="tour-title" className="flex items-center gap-2 text-[17px] font-semibold tracking-tight text-foreground">
           {last && <Trophy className="h-4 w-4 text-[color:var(--accent-amber)]" />}
           {center && !last && (
             <span aria-hidden className="text-primary">
@@ -266,7 +266,7 @@ export default function Tour({
                   e.stopPropagation()
                   back()
                 }}
-                className="press flex items-center gap-1 border border-border px-2.5 py-1.5 text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
+                className="press flex items-center gap-1 border border-border px-2.5 py-1.5 text-xs first-letter:uppercase text-muted-foreground hover:text-foreground"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 {t('tourBack')}
@@ -279,7 +279,7 @@ export default function Tour({
                   endTour('done')
                   onStartScan()
                 }}
-                className="press flex items-center gap-1 border border-primary/60 px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-primary hover:bg-primary/10"
+                className="press flex items-center gap-1 border border-primary/60 px-2.5 py-1.5 text-xs first-letter:uppercase text-primary hover:bg-primary/10"
               >
                 <Play className="h-3.5 w-3.5" />
                 {t('tourStartScan')}
@@ -290,7 +290,7 @@ export default function Tour({
                 e.stopPropagation()
                 next()
               }}
-              className="press flex items-center gap-1 bg-primary px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-primary-foreground"
+              className="press flex items-center gap-1 bg-primary px-3 py-1.5 text-xs first-letter:uppercase text-primary-foreground"
             >
               {last ? t('tourFinish') : t('tourNext')}
               {!last && <ChevronRight className="h-3.5 w-3.5" />}

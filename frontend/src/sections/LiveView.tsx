@@ -53,7 +53,7 @@ function LatencyChart2D({ series }: { series: LivePoint[] }) {
           <XAxis
             dataKey="t"
             tickFormatter={fmtClock}
-            tick={{ fill: 'rgba(233,236,241,0.42)', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+            tick={{ fill: 'rgba(232,236,240,0.6)', fontSize: 11, fontFamily: 'Geist Mono Variable, monospace' }}
             tickLine={false}
             axisLine={false}
             minTickGap={60}
@@ -61,7 +61,7 @@ function LatencyChart2D({ series }: { series: LivePoint[] }) {
           <YAxis
             yAxisId="ms"
             width={52}
-            tick={{ fill: 'rgba(233,236,241,0.42)', fontSize: 10, fontFamily: 'JetBrains Mono' }}
+            tick={{ fill: 'rgba(232,236,240,0.6)', fontSize: 11, fontFamily: 'Geist Mono Variable, monospace' }}
             tickFormatter={(v: number) => `${v} ms`}
             tickLine={false}
             axisLine={false}
@@ -70,11 +70,11 @@ function LatencyChart2D({ series }: { series: LivePoint[] }) {
           <YAxis yAxisId="n" orientation="right" hide domain={[0, (max: number) => Math.max(max, 1) * 1.2]} />
           <Tooltip
             contentStyle={{
-              background: 'rgba(11,13,17,0.96)',
-              border: '1px solid rgba(45,226,230,0.35)',
-              borderRadius: 2,
+              background: 'rgba(12,14,18,0.95)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: 6,
               fontSize: 12,
-              fontFamily: 'JetBrains Mono',
+              fontFamily: 'Geist Mono Variable, monospace',
             }}
             labelStyle={{ color: 'rgba(233,236,241,0.6)' }}
             labelFormatter={(v) => fmtClock(String(v))}
@@ -82,7 +82,7 @@ function LatencyChart2D({ series }: { series: LivePoint[] }) {
               name === t('liveAnsweringShort') ? [String(val), name] : [fmtMs(Number(val)), name]
             }
           />
-          <Legend wrapperStyle={{ fontSize: 11, fontFamily: 'JetBrains Mono' }} iconType="plainline" />
+          <Legend wrapperStyle={{ fontSize: 11, fontFamily: 'Geist Mono Variable, monospace' }} iconType="plainline" />
           <Area
             yAxisId="ms"
             type="monotone"
@@ -95,8 +95,8 @@ function LatencyChart2D({ series }: { series: LivePoint[] }) {
             isAnimationActive={false}
             connectNulls
           />
-          <Line yAxisId="ms" type="monotone" dataKey="gateway_ms" name={t('liveGateway')} stroke="#c4a7ff" strokeWidth={1.5} dot={false} isAnimationActive={false} connectNulls />
-          <Line yAxisId="ms" type="monotone" dataKey="wan_ms" name={t('liveWan')} stroke="#ffbe37" strokeWidth={1.5} dot={false} isAnimationActive={false} connectNulls />
+          <Line yAxisId="ms" type="monotone" dataKey="gateway_ms" name={t('liveGateway')} stroke="#d8e6f0" strokeWidth={1.5} dot={false} isAnimationActive={false} connectNulls />
+          <Line yAxisId="ms" type="monotone" dataKey="wan_ms" name={t('liveWan')} stroke="#ffc44d" strokeWidth={1.5} dot={false} isAnimationActive={false} connectNulls />
           <Line yAxisId="n" type="stepAfter" dataKey="online" name={t('liveAnsweringShort')} stroke="#36e09e" strokeOpacity={0.6} strokeDasharray="3 3" strokeWidth={1} dot={false} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>

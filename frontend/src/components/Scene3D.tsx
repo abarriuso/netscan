@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Geometry } from '@/lib/gl/geometry'
 import { cameraEye, clamp, easeOut, project, viewProjection, type Camera, type Mat4, type Vec3 } from '@/lib/gl/math'
 import { Renderer, webgl2Available } from '@/lib/gl/renderer'
@@ -45,8 +45,10 @@ interface Props {
   reflect?: number
   /** How far (radians) the camera may be dragged round, each way. */
   orbit?: { yaw: number; pitch: number }
-  /** Shown where WebGL2 is not available. */
+  /** Shown where WebGL2 is not available, and on screens narrower than minWidth. */
   fallback?: ReactNode
+  /** Below this viewport width the 3D labels can't fit: show the fallback. */
+  minWidth?: number
   className?: string
   /** Accessible summary of what the chart shows. */
   ariaLabel: string
@@ -55,6 +57,19 @@ interface Props {
 
 const TWEEN_MS = 1100
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+
+function useWide(px: number): boolean {
+  const query = `(min-width: ${px}px)`
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia?.(query)
+      m?.addEventListener('change', cb)
+      return () => m?.removeEventListener('change', cb)
+    },
+    () => window.matchMedia?.(query).matches ?? true,
+    () => true,
+  )
+}
 
 const resolve = (p: Vec3 | ((t: number) => Vec3), t: number): Vec3 => (typeof p === 'function' ? p(t) : p)
 
@@ -74,6 +89,7 @@ export default function Scene3D({
   reflect = 0.22,
   orbit = { yaw: 0.35, pitch: 0.18 },
   fallback,
+  minWidth = 640,
   className,
   ariaLabel,
   children,
@@ -84,6 +100,8 @@ export default function Scene3D({
   const cardRef = useRef<HTMLDivElement>(null)
   const [supported] = useState(() => typeof window !== 'undefined' && webgl2Available())
   const [failed, setFailed] = useState(false)
+  const wide = useWide(minWidth)
+  const active = supported && (wide || !fallback)
 
   // Everything the frame loop reads lives in one ref, so a data poll never
   // restarts the loop or the GL context.
@@ -106,7 +124,7 @@ export default function Scene3D({
   }, [hovered])
 
   useEffect(() => {
-    if (!supported) return
+    if (!active) return
     const canvas = canvasRef.current
     const wrap = wrapRef.current
     if (!canvas || !wrap) return
@@ -114,7 +132,9 @@ export default function Scene3D({
     try {
       renderer = new Renderer(canvas)
     } catch {
-      setFailed(true)
+      // Shader compile or context creation failed after the probe passed:
+      // drop to the 2D fallback on the next tick.
+      queueMicrotask(() => setFailed(true))
       return
     }
     const still = reducedMotion()
@@ -297,7 +317,7 @@ export default function Scene3D({
       canvas.removeEventListener('webglcontextlost', onLost)
       renderer.dispose()
     }
-  }, [supported])
+  }, [active])
 
   const anchorClass = useMemo(
     () => ({
@@ -310,7 +330,7 @@ export default function Scene3D({
     [],
   )
 
-  if (!supported || failed) return <>{fallback}</>
+  if (!active || failed) return <>{fallback}</>
 
   return (
     <div

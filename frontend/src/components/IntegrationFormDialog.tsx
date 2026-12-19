@@ -160,7 +160,7 @@ export default function IntegrationFormDialog({
                     key={k}
                     type="button"
                     onClick={() => changeKind(k)}
-                    className={`rounded-none border px-3 py-2 text-left text-xs font-medium transition-colors ${
+                    className={`rounded-md border px-3 py-2 text-left text-xs font-medium transition-colors ${
                       kind === k
                         ? 'border-primary/50 bg-primary/15 text-foreground'
                         : 'border-white/10 bg-white/[0.03] text-muted-foreground hover:border-white/20'
@@ -236,14 +236,14 @@ export default function IntegrationFormDialog({
         <DialogFooter>
           <button
             onClick={() => onOpenChange(false)}
-            className="rounded-none px-4 py-2 font-mono text-[12px] font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
+            className="rounded-md px-4 py-2 font-mono text-[12px] font-medium first-letter:uppercase text-muted-foreground transition-colors hover:text-foreground"
           >
             {t('cancel')}
           </button>
           <button
             onClick={save}
             disabled={saving}
-            className="rounded-none bg-primary px-4 py-2 font-mono text-[12px] font-bold uppercase tracking-wider text-primary-foreground shadow-hard-cyan transition-[filter,transform] duration-150 hover:brightness-110 disabled:opacity-50"
+            className="rounded-md bg-primary px-4 py-2 font-mono text-[12px] first-letter:uppercase text-primary-foreground shadow-hard-cyan transition-[filter,transform] duration-150 hover:brightness-110 disabled:opacity-50"
           >
             {saving ? t('saving') : t('save')}
           </button>
