@@ -681,9 +681,11 @@ class InventoryStore:
                 bucket.rtt_count += int(row.get("rtt_count", 0))  # type: ignore[call-overload]
                 for attr, pick in (("rtt_min_ms", min), ("rtt_max_ms", max)):
                     value = row.get(attr)
-                    if value is not None:
+                    if isinstance(value, (int, float)):
                         current = getattr(bucket, attr)
-                        setattr(bucket, attr, value if current is None else pick(current, value))
+                        setattr(
+                            bucket, attr, float(value) if current is None else pick(current, float(value))
+                        )
                 session.add(bucket)
             session.commit()
 
