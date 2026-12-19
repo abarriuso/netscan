@@ -1,4 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=Unbounded:wght@800&display=swap');
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 
 @tailwind base;
 @tailwind components;
@@ -6,78 +7,66 @@
 
 @layer base {
   /*
-   * "TERMINAL BRUTALIST" theme — a hard-edged, high-contrast operator console
-   * with light cyberpunk accents. Design rules that everything below serves:
-   *   1. HARD edges. radius ~= 0. No soft rounded pills. Borders are load-bearing.
-   *   2. Ink-black base, bone-white ink, a single electric-cyan primary, and a
-   *      restrained magenta + amber for signal/alarm. No rainbow, no pastels.
-   *   3. Shadows are OFFSET SOLID BLOCKS (neo-brutalist drop), never soft blur.
-   *   4. Mono for all data/labels; a display face for headings. Uppercase +
-   *      `//` separators carry the "console" personality.
-   *   5. Motion is cheap + purposeful: a slow scanline sweep, a corner-bracket
-   *      focus, a blinking caret. Compositor-only, killed under reduced-motion.
+   * NetScan — "dark room" theme.
+   *
+   * The page is a black room and the network is the only thing lit in it:
+   *   1. Black, not grey. Things sit on the page, set apart by space and
+   *      hairlines; there are almost no boxes and no shadows.
+   *   2. One light: the cyan the project has always had. Green, amber and red
+   *      keep fixed roles (ok, warning, failure) and are never decoration.
+   *   3. Geist for words, Geist Mono only for literal strings (IPs, MACs,
+   *      ports, commands). Labels are sentence case, never shouted.
+   *   4. Big figures are thin and large; small text is never dimmer than
+   *      --muted-foreground (6.9:1 on the background).
+   *   5. Motion only says something changed, and stops under reduced motion.
+   *
+   * Fonts are bundled (@fontsource), so the dashboard works offline and makes
+   * no request to a font CDN.
    *
    * Colors are space-separated RGB triplets so Tailwind's
    * `rgb(var(--x) / <alpha-value>)` opacity modifier keeps working.
-   * Dark-only — no light mode wired up.
    */
   :root,
   .dark {
-    --background: 8 9 12;           /* near-black ink */
-    --foreground: 233 236 241;     /* bone white */
-    --card: 13 15 20;              /* panel fill, a hair above bg */
-    --card-foreground: 233 236 241;
-    --popover: 11 13 17;
-    --popover-foreground: 233 236 241;
-    --primary: 45 226 230;         /* electric cyan */
-    --primary-foreground: 4 12 14; /* ink on cyan */
-    --secondary: 20 23 30;
-    --secondary-foreground: 233 236 241;
-    --muted: 20 23 30;
-    --muted-foreground: 150 160 175;   /* lifted for WCAG contrast on ink */
-    --accent: 24 28 36;
-    --accent-foreground: 233 236 241;
-    --destructive: 255 74 94;      /* hot alarm red */
-    --destructive-foreground: 8 9 12;
-    /* Solid pre-blended tones (shadcn primitives use these at alpha=1). The
-       border is intentionally BRIGHT and visible — brutalism leans on it. */
-    --border: 38 44 55;
-    --input: 52 60 74;
+    color-scheme: dark;
+    --background: 4 5 7;
+    --foreground: 232 236 240;
+    --card: 10 12 15;
+    --card-foreground: 232 236 240;
+    --popover: 12 14 18;
+    --popover-foreground: 232 236 240;
+    --primary: 45 226 230;
+    --primary-foreground: 2 10 12;
+    --secondary: 17 20 25;
+    --secondary-foreground: 232 236 240;
+    --muted: 17 20 25;
+    --muted-foreground: 142 152 166;
+    --accent: 20 24 30;
+    --accent-foreground: 232 236 240;
+    --destructive: 255 92 108;
+    --destructive-foreground: 4 5 7;
+    --border: 30 35 43;
+    --input: 44 51 62;
     --ring: 45 226 230;
-    --radius: 0.125rem;            /* hard corners — 2px, not pills */
-    --ok: 54 224 158;              /* signal green */
-    --warn: 255 190 55;            /* amber */
-    --sidebar-background: 13 15 20;
-    --sidebar-foreground: 233 236 241;
-    --sidebar-primary: 45 226 230;
-    --sidebar-primary-foreground: 4 12 14;
-    --sidebar-accent: 24 28 36;
-    --sidebar-accent-foreground: 233 236 241;
-    --sidebar-border: 38 44 55;
-    --sidebar-ring: 45 226 230;
+    --radius: 0.375rem;
+    --ok: 74 222 160;
+    --warn: 255 196 77;
 
-    /* Signal accent family — cyan primary + magenta/amber/green highlights and
-       a cool sky for multi-series charts. Literal hex (gradients / Recharts
-       need literals). Legacy variable NAMES kept so existing refs don't break;
-       only values changed to the new brutalist-cyber palette. */
+    /* Literal colors for SVG/canvas/WebGL, where rgb(var()) can't be used. */
     --accent-cyan: #2de2e6;
-    --accent-cyan-deep: #0b7c85;
-    --accent-magenta: #ff2fb9;     /* the cyberpunk kick — used sparingly */
-    --accent-amber: #ffbe37;
-    --accent-green: #36e09e;
-    --accent-sky: #4cc9ff;
-    --accent-slate: #82909c;
-    /* Back-compat aliases (old names → new values). */
+    --accent-cyan-deep: #0b6f78;
+    --accent-sky: #5cc8ff;
+    --accent-teal: #2dd4bf;
+    --accent-amber: #ffc44d;
+    --accent-green: #4adea0;
+    --accent-slate: #8e98a6;
+    /* Older names, still read by a few charts. */
     --teal: #2de2e6;
-    --sky: #4cc9ff;
-    --blue: #4cc9ff;
-    --violet: #2de2e6;
-    --violet-2: #0b7c85;
-    --pink: #ff2fb9;
+    --sky: #5cc8ff;
+    --accent-magenta: #ff2fb9;
 
-    /* Named tokens the new brutalist utilities read. */
-    --hard-shadow: 4px 4px 0 0 rgb(0 0 0 / 0.55);
-    --hard-shadow-cyan: 4px 4px 0 0 rgb(45 226 230 / 0.22);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --hairline: rgb(255 255 255 / 0.07);
   }
 }
 
@@ -85,17 +74,23 @@
   * {
     @apply border-border;
   }
-  body {
-    @apply bg-background text-foreground;
-    font-feature-settings: 'cv11', 'ss01', 'zero';
-    /* No CRT scanlines, no blueprint grid — a flat ink base keeps the data as
-       the only thing on screen. The single top glow (.app-glow) is the sole
-       ambient texture. */
+  html {
+    background: rgb(var(--background));
+    scrollbar-gutter: stable;
   }
-  /* Display face for section headings; mono for everything data. */
-  h1, h2, h3 {
-    font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif;
-    letter-spacing: -0.01em;
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
+  }
+  ::selection {
+    background: rgb(var(--primary));
+    color: rgb(var(--primary-foreground));
   }
 }
 
@@ -105,187 +100,117 @@
     *::before,
     *::after {
       animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.001ms !important;
     }
   }
 }
 
 @layer utilities {
-  /* Flat background plate. No blueprint grid — just the ink base color, painted
-     once behind everything. Kept as an element (not just body bg) so the glow
-     below can layer cleanly over it. */
+  /* The room: black, with the faintest cyan light falling from above. */
   .app-bg {
     position: fixed;
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    background-color: rgb(var(--background));
+    background:
+      radial-gradient(120% 60% at 50% -18%, rgb(45 226 230 / 0.06), transparent 62%),
+      rgb(var(--background));
   }
 
-  /* A single soft cyan wash at the top — the only ambient light. No magenta
-     counter-glow, no animation, no filter: one plain radial gradient. */
-  .app-glow {
-    position: fixed;
-    top: -24%;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(1200px, 120vw);
-    height: 560px;
-    z-index: 0;
-    pointer-events: none;
-    background: radial-gradient(
-      ellipse 55% 100% at 50% 0%,
-      rgba(45, 226, 230, 0.08),
-      transparent 65%
-    );
-  }
-
-  /* THE panel shell. Brutalist card: hard corners, a bright 1px border and a
-     solid offset drop shadow (no soft blur). Class stays `.glass` so all
-     existing usages restyle in place. */
+  /* A panel: barely there. A whisper of fill and a hairline, no shadow. */
   .glass {
     position: relative;
-    background: rgb(var(--card));
-    border: 1px solid rgb(var(--border));
+    background: rgb(255 255 255 / 0.018);
+    border: 1px solid var(--hairline);
     border-radius: var(--radius);
-    box-shadow: var(--hard-shadow);
   }
-
   .glass-strong {
     background: rgb(var(--secondary));
   }
-
-  /* Interactive card lift — brutalist: it SNAPS up-left and the offset shadow
-     grows, like a physical key press. Cheap paint + transform only. */
   .card-hover {
-    transition:
-      transform 0.12s cubic-bezier(0.2, 0, 0, 1),
-      border-color 0.12s ease,
-      box-shadow 0.12s ease;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
   }
   .card-hover:hover {
-    transform: translate(-2px, -2px);
-    border-color: rgb(var(--primary) / 0.7);
-    box-shadow: 6px 6px 0 0 rgb(45 226 230 / 0.18);
+    border-color: rgb(var(--primary) / 0.35);
+    background-color: rgb(255 255 255 / 0.03);
   }
 
-  /* HUD corner brackets — four L-shaped cyan ticks at a panel's corners.
-     Add `.hud` to any `.glass` panel that deserves the console framing. */
-  .hud::after {
-    content: '';
-    position: absolute;
-    inset: 5px;
-    pointer-events: none;
-    background:
-      linear-gradient(rgb(var(--primary) / 0.55), rgb(var(--primary) / 0.55)) left top,
-      linear-gradient(rgb(var(--primary) / 0.55), rgb(var(--primary) / 0.55)) left top,
-      linear-gradient(rgb(var(--primary) / 0.55), rgb(var(--primary) / 0.55)) right top,
-      linear-gradient(rgb(var(--primary) / 0.55), rgb(var(--primary) / 0.55)) right top,
-      linear-gradient(rgb(var(--primary) / 0.55), rgb(var(--primary) / 0.55)) left bottom,
-      linear-gradient(rgb(var(--primary) / 0.55), rgb(var(--primary) / 0.55)) left bottom,
-      linear-gradient(rgb(var(--primary) / 0.55), rgb(var(--primary) / 0.55)) right bottom,
-      linear-gradient(rgb(var(--primary) / 0.55), rgb(var(--primary) / 0.55)) right bottom;
-    background-repeat: no-repeat;
-    background-size:
-      10px 1px, 1px 10px,
-      10px 1px, 1px 10px,
-      10px 1px, 1px 10px,
-      10px 1px, 1px 10px;
-    opacity: 0.7;
-  }
-
-  /* Accent-filled data value — the electric cyan number. Sparingly. */
-  .text-gradient {
-    background-image: linear-gradient(120deg, var(--accent-cyan), var(--accent-sky));
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
-  }
-
-  /* A tiny label chip: uppercase mono with the `//` operator prefix baked in
-     via a utility class in markup (`.kbd-label`). */
+  /* Small label: sentence case, quiet, never monospace. */
   .kbd-label {
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    font-size: 10.5px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 450;
+    letter-spacing: 0;
     color: rgb(var(--muted-foreground));
   }
 
-  /* Blinking terminal caret — for "live" indicators. */
-  .caret::after {
-    content: '_';
-    margin-left: 1px;
+  /* A big, thin figure. */
+  .figure {
+    font-weight: 300;
+    letter-spacing: -0.045em;
+    line-height: 0.95;
+    font-variant-numeric: tabular-nums;
+  }
+  .figure-unit {
+    font-weight: 300;
+    letter-spacing: -0.01em;
+    color: rgb(var(--muted-foreground));
+  }
+
+  .text-gradient {
     color: rgb(var(--primary));
-    animation: caret-blink 1.1s steps(1) infinite;
-  }
-  @keyframes caret-blink {
-    0%, 50% { opacity: 1; }
-    50.01%, 100% { opacity: 0; }
   }
 
-  /* ── Microinteractions (terminal-brutalist, not decorative fluff) ────────
-     All compositor-only (transform/opacity/color), all killed under
-     prefers-reduced-motion by the global rule above. */
+  /* Edge to edge: break out of the centered column to the viewport's sides. */
+  .bleed {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+  }
 
-  /* Copy target: a value you can click to copy (IP / MAC). Cursor + a hard
-     cyan underline that snaps in on hover, like selecting text in a console. */
   .copyable {
     cursor: pointer;
     background-image: linear-gradient(rgb(var(--primary) / 0.7), rgb(var(--primary) / 0.7));
     background-repeat: no-repeat;
     background-position: 0 100%;
     background-size: 0% 1px;
-    transition: background-size 0.12s cubic-bezier(0.2, 0, 0, 1), color 0.12s ease;
+    transition: background-size 0.2s var(--ease-out), color 0.15s ease;
   }
   .copyable:hover {
     color: rgb(var(--primary));
     background-size: 100% 1px;
   }
-  /* Confirmed state: the whole chip flashes cyan once, then settles. */
   .copied-flash {
-    animation: copied-flash 0.5s ease-out;
+    animation: copied-flash 0.6s ease-out;
   }
   @keyframes copied-flash {
-    0% { color: rgb(var(--primary)); text-shadow: 0 0 6px rgb(var(--primary) / 0.6); }
-    100% { color: inherit; text-shadow: none; }
+    0% { color: rgb(var(--primary)); }
+    100% { color: inherit; }
   }
 
-  /* Physical key-press: element sinks 1px and its offset shadow collapses, as
-     if pushed into the board. Pair with .card-hover for the full lift+press. */
   .press {
-    transition: transform 0.08s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.08s ease;
+    transition: transform 0.1s var(--ease-out), background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }
   .press:active {
-    transform: translate(1px, 1px);
-    box-shadow: 1px 1px 0 0 rgb(0 0 0 / 0.5) !important;
+    transform: scale(0.97);
   }
 
-  /* Staggered row entrance — rows fade+rise in sequence when a list mounts.
-     The per-row delay is set inline via the --row-i custom property. */
   .row-in {
-    animation: row-in 0.32s cubic-bezier(0.2, 0, 0, 1) both;
-    animation-delay: calc(var(--row-i, 0) * 22ms);
+    animation: row-in 0.4s var(--ease-out) both;
+    animation-delay: calc(min(var(--row-i, 0), 24) * 16ms);
   }
   @keyframes row-in {
-    from { opacity: 0; transform: translateY(4px); }
+    from { opacity: 0; transform: translateY(3px); }
     to { opacity: 1; transform: none; }
   }
 
-  /* Value that just changed: a brief cyan tick to draw the eye to fresh data
-     on a poll update, without a full re-render flash. */
   .tick-update {
-    animation: tick-update 0.6s ease-out;
+    animation: tick-update 0.8s ease-out;
   }
   @keyframes tick-update {
-    0% { background-color: rgb(var(--primary) / 0.16); }
-    100% { background-color: transparent; }
+    0% { color: rgb(var(--primary)); }
+    100% { color: inherit; }
   }
 
-  /* Sort indicator: the active column's arrow gets a hard cyan tick underline
-     that wipes in from the left. Applied to the header button when active. */
   .sort-active {
     position: relative;
   }
@@ -298,100 +223,13 @@
     width: 100%;
     background: rgb(var(--primary));
     transform-origin: left;
-    animation: sort-wipe 0.18s cubic-bezier(0.2, 0, 0, 1) both;
+    animation: sort-wipe 0.25s var(--ease-out) both;
   }
   @keyframes sort-wipe {
     from { transform: scaleX(0); }
     to { transform: scaleX(1); }
   }
 
-  /* The "NETSCAN" hero wordmark (HeroTitle.tsx). The word is wiped in by a
-     clip-path while a beam track slides across in lockstep (same duration and
-     easing), so the beam is always the reveal's leading edge. Afterwards the
-     beam re-sweeps faintly every 9 s and the "SCAN" gradient drifts. */
-  .hero-word {
-    font-family: 'Unbounded', 'Space Grotesk', system-ui, sans-serif;
-    font-weight: 800;
-    font-size: clamp(2.4rem, 8.5vw, 5.75rem);
-    line-height: 1;
-    letter-spacing: -0.035em;
-    white-space: nowrap;
-    padding: 0.06em 0.04em;
-    /* The glow lives here, not on .hero-scan: a filter on a background-clip:
-       text element shadows its whole box in Chrome (a visible rectangle). */
-    filter: drop-shadow(0 0 18px rgba(45, 226, 230, 0.22));
-    animation: hero-reveal 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.15s both;
-  }
-  .hero-scan {
-    background-image: linear-gradient(
-      100deg,
-      var(--accent-cyan),
-      var(--accent-sky) 35%,
-      var(--accent-magenta) 70%,
-      var(--accent-cyan)
-    );
-    background-size: 200% 100%;
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
-    animation: hero-drift 8s ease-in-out infinite alternate;
-  }
-  /* Negative insets leave room for the glow (clip-path applies after filter);
-     the right edge tracks the beam and only lets the glow out at the end. */
-  @keyframes hero-reveal {
-    0% { clip-path: inset(-50% 100% -50% -20%); }
-    99.9% { clip-path: inset(-50% 0% -50% -20%); }
-    100% { clip-path: inset(-50% -20% -50% -20%); }
-  }
-  @keyframes hero-drift {
-    to { background-position: 100% 0; }
-  }
-
-  /* The track spans the word; translating it by -100%..0 walks its right
-     edge (where the beam sits) across the word without measuring anything. */
-  .hero-beam-track {
-    position: absolute;
-    inset: -8% 0;
-    transform: translateX(-100%);
-    animation:
-      hero-beam-in 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.15s both,
-      hero-beam-idle 9s linear 2.5s infinite;
-  }
-  .hero-beam {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    right: 0;
-    width: 3px;
-    background: var(--accent-cyan);
-    box-shadow:
-      0 0 10px var(--accent-cyan),
-      0 0 26px rgba(255, 47, 185, 0.55);
-  }
-  /* Soft trail behind the beam. */
-  .hero-beam::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    right: 3px;
-    width: 90px;
-    background: linear-gradient(90deg, transparent, rgba(45, 226, 230, 0.16));
-  }
-  @keyframes hero-beam-in {
-    0% { transform: translateX(-100%); opacity: 1; }
-    80% { opacity: 1; }
-    100% { transform: translateX(0); opacity: 0; }
-  }
-  @keyframes hero-beam-idle {
-    0% { transform: translateX(-100%); opacity: 0; }
-    5% { opacity: 0.5; }
-    18% { transform: translateX(0); opacity: 0; }
-    100% { transform: translateX(0); opacity: 0; }
-  }
-
-  /* Ping ring around the logo's top-right host (Logo.tsx, `animated`). */
   .logo-ping {
     transform-box: fill-box;
     transform-origin: center;
@@ -402,52 +240,78 @@
     80%, 100% { transform: scale(2.6); opacity: 0; }
   }
 
-  .hero-tagline {
-    margin-top: 0.9rem;
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.42em;
-    text-transform: uppercase;
-    color: rgb(var(--muted-foreground));
-    animation: hero-tagline 0.6s ease-out 1.05s both;
-  }
-  @media (max-width: 480px) {
-    .hero-tagline {
-      font-size: 10px;
-      letter-spacing: 0.2em;
-    }
-  }
-  @keyframes hero-tagline {
-    from { opacity: 0; transform: translateY(4px); }
-    to { opacity: 1; transform: none; }
-  }
-
-  /* Live scanline that sweeps down a panel — opt in with `.scan`. Purely
-     decorative; a single translateY on the compositor. */
-  .scan {
+  /* A status dot with a soft ring pulsing out of it. */
+  .pulse-dot {
     position: relative;
-    overflow: hidden;
   }
-  .scan::after {
+  .pulse-dot::after {
     content: '';
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 40%;
-    pointer-events: none;
-    background: linear-gradient(to bottom, transparent, rgba(45, 226, 230, 0.06), transparent);
-    animation: scan-sweep 5.5s linear infinite;
+    inset: 0;
+    border-radius: inherit;
+    background: currentColor;
+    animation: pulse-dot 2s cubic-bezier(0, 0, 0.2, 1) infinite;
   }
-  @keyframes scan-sweep {
-    0% { transform: translateY(-120%); }
-    100% { transform: translateY(320%); }
+  @keyframes pulse-dot {
+    0% { transform: scale(1); opacity: 0.6; }
+    80%, 100% { transform: scale(3); opacity: 0; }
+  }
+
+  /* Sections rise into place as they scroll into view: a scroll-driven
+     animation, so it costs nothing on the main thread. Browsers without it
+     just show them. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+    @keyframes reveal {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: none; }
+    }
+  }
+
+  /* Underlined text tabs (the top navigation). */
+  .nav-tab::after {
+    content: '';
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: -1px;
+    height: 1.5px;
+    background: rgb(var(--primary));
+    transform: scaleX(0);
+    transition: transform 0.35s var(--ease-out);
+  }
+  .nav-tab[data-state='active']::after {
+    transform: scaleX(1);
+  }
+}
+
+/* Switching tabs cross-fades the content with a short rise (View Transitions
+   API; browsers without it switch instantly). */
+::view-transition-old(panel) {
+  animation: vt-out 0.14s ease-in both;
+}
+::view-transition-new(panel) {
+  animation: vt-in 0.45s var(--ease-out) both;
+}
+@keyframes vt-out {
+  to { opacity: 0; transform: translateY(-4px); }
+}
+@keyframes vt-in {
+  from { opacity: 0; transform: translateY(10px); filter: blur(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 
 @layer utilities {
-  /* Slim, palette-consistent scrollbars — square, brutalist. */
   ::-webkit-scrollbar {
     width: 10px;
     height: 10px;
@@ -456,17 +320,17 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(45, 226, 230, 0.22);
-    border-radius: 0;
+    background: rgb(255 255 255 / 0.1);
+    border-radius: 10px;
     border: 3px solid transparent;
     background-clip: padding-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(45, 226, 230, 0.4);
+    background: rgb(var(--primary) / 0.4);
     background-clip: padding-box;
   }
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(45, 226, 230, 0.28) transparent;
+    scrollbar-color: rgb(255 255 255 / 0.14) transparent;
   }
 }

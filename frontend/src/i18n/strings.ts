@@ -649,6 +649,24 @@ const en = {
   tour_done_title: 'Tutorial complete',
   tour_done_body:
     'That is all. Launch your first quick scan now or explore on your own. Replay this tutorial any time with the ? button in the header.',
+
+  // Redesign
+
+  sky_title: 'Your network',
+  sky_hint: 'One column per device, in address order. Latency and ports rise with the square root, so small values still show. Drag to turn, click a column to open the device.',
+  sky_mode_latency: 'Latency',
+  sky_mode_ports: 'Open ports',
+  sky_mode_quality: 'Quality',
+  sky_heightIs: 'Column height',
+  sky_on: 'Online',
+  sky_off: 'Offline',
+  sky_untrusted: 'Not verified',
+  sky_empty: 'No devices yet. Run a scan and the network will appear here.',
+  sky_wakeHint: 'Offline: click to open it and send Wake-on-LAN',
+  sky_aria: (n: number, mode: string) => `3D chart of ${n} devices as columns; the height is ${mode.toLowerCase()}.`,
+  liveAria: (lan: string, gw: string, wan: string, seconds: number) =>
+    `3D chart of the last ${Math.round(seconds / 60)} min of round-trip times. Now: LAN ${lan}, gateway ${gw}, Internet ${wan}.`,
+  // @@EN@@
 }
 
 export type Dict = typeof en
@@ -1152,6 +1170,24 @@ const es: Dict = {
   tour_done_title: 'Tutorial completado',
   tour_done_body:
     'Eso es todo. Lanza ya tu primer escaneo rápido o explora por tu cuenta. Puedes repetir este tutorial cuando quieras con el botón ? de la cabecera.',
+
+  // Redesign
+
+  sky_title: 'Tu red',
+  sky_hint: 'Una columna por equipo, en orden de IP. Latencia y puertos crecen con la raíz cuadrada para que los valores pequeños también se vean. Arrastra para girar y haz clic en una columna para abrir el equipo.',
+  sky_mode_latency: 'Latencia',
+  sky_mode_ports: 'Puertos abiertos',
+  sky_mode_quality: 'Calidad',
+  sky_heightIs: 'Altura de las columnas',
+  sky_on: 'En línea',
+  sky_off: 'Apagado',
+  sky_untrusted: 'Sin verificar',
+  sky_empty: 'Aún no hay equipos. Lanza un escaneo y la red aparecerá aquí.',
+  sky_wakeHint: 'Apagado: haz clic para abrirlo y despertarlo con Wake-on-LAN',
+  sky_aria: (n: number, mode: string) => `Gráfica 3D de ${n} equipos en columnas; la altura es ${mode.toLowerCase()}.`,
+  liveAria: (lan: string, gw: string, wan: string, seconds: number) =>
+    `Gráfica 3D de los últimos ${Math.round(seconds / 60)} min de tiempos de ida y vuelta. Ahora: LAN ${lan}, gateway ${gw}, Internet ${wan}.`,
+  // @@ES@@
 }
 
 export const LANGS = ['en', 'es'] as const

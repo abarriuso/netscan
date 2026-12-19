@@ -1,58 +1,13 @@
-import { AnimatedNumber } from '@/components/metrics'
-import { Skeleton } from '@/components/ui/skeleton'
+import { AnimatedNumber, Figure, FigureSkeleton } from '@/components/metrics'
 import { usePoll } from '@/hooks/useNetscan'
 import { api } from '@/lib/api'
 import { fmtAgo, fmtDuration, fmtMs } from '@/lib/format'
 import PanelError from './PanelError'
 import { useI18n } from '@/i18n/context'
 
-function Kpi({
-  label,
-  value,
-  frac,
-  delta,
-  tone,
-  accent,
-  title,
-}: {
-  label: string
-  value: React.ReactNode
-  frac?: string
-  delta?: React.ReactNode
-  tone?: 'good' | 'warn' | 'bad'
-  /** Renders `value` with the violet→teal gradient text treatment. */
-  accent?: boolean
-  title?: string
-}) {
-  const deltaClass = tone === 'good' ? 'text-ok' : tone === 'warn' ? 'text-warn' : tone === 'bad' ? 'text-destructive' : ''
-  // Only gradient-fill when there's a real number — clipping a lone "—"
-  // placeholder through `color: transparent` just makes it disappear.
-  const showAccent = accent && value !== '—'
-  return (
-    <div className="glass card-hover group relative flex flex-col gap-1.5 px-[18px] py-4" title={title}>
-      <span className="kbd-label flex items-center gap-1.5">
-        <span className="text-primary/60">//</span>
-        {label}
-      </span>
-      <span
-        className={`font-display text-[27px] font-extrabold leading-none tracking-tight transition-colors duration-300 ${showAccent ? 'text-gradient' : ''}`}
-      >
-        {value}
-        {frac && (
-          <span
-            className="font-mono text-base font-semibold text-muted-foreground"
-            style={showAccent ? { WebkitTextFillColor: 'currentColor' } : undefined}
-          >
-            {frac}
-          </span>
-        )}
-      </span>
-      {delta && <span className={`font-mono text-[10.5px] font-semibold uppercase tracking-wide transition-colors duration-300 ${deltaClass || 'text-muted-foreground'}`}>{delta}</span>}
-    </div>
-  )
-}
+const GRID = 'grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-3 xl:grid-cols-6'
 
-/** Overview KPIs. Every sub-line is a real figure (no decorative "stable"). */
+/** Overview figures. Every sub-line is a real figure (no decorative "stable"). */
 export default function StatCards({ refreshKey }: { refreshKey: number }) {
   const { t } = useI18n()
   const { data, error } = usePoll(api.overview, 15000, refreshKey)
@@ -60,13 +15,9 @@ export default function StatCards({ refreshKey }: { refreshKey: number }) {
 
   if (!data && !error) {
     return (
-      <div className="grid grid-cols-2 gap-[14px] lg:grid-cols-3 xl:grid-cols-6">
+      <div className={GRID}>
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="glass flex flex-col gap-2 px-[18px] py-4">
-            <Skeleton className="h-3 w-20" />
-            <Skeleton className="h-7 w-16" />
-            <Skeleton className="h-3 w-24" />
-          </div>
+          <FigureSkeleton key={i} />
         ))}
       </div>
     )
@@ -74,55 +25,59 @@ export default function StatCards({ refreshKey }: { refreshKey: number }) {
 
   const newDevices = data?.devices_new_24h ?? 0
   const worst = m?.worst_quality
+  const untrusted = data?.devices_untrusted ?? 0
+  const unread = data?.alerts_unacknowledged ?? 0
+  const latency = m?.avg_latency_ms != null ? fmtMs(m.avg_latency_ms) : null
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <PanelError error={error} />
       {data?.last_scan_error && (
-        <p className="border border-destructive/40 bg-destructive/10 px-3 py-2 font-mono text-xs text-destructive">
+        <p className="rounded-md border border-destructive/30 bg-destructive/[0.07] px-3 py-2 text-xs text-destructive">
           {t('lastScanFailed', data.last_scan_error)}
         </p>
       )}
-      <div className="grid grid-cols-2 gap-[14px] lg:grid-cols-3 xl:grid-cols-6">
-        <Kpi
+      <div className={GRID}>
+        <Figure
           label={t('kpiOnline')}
           value={<AnimatedNumber value={data?.devices_online ?? 0} />}
-          frac={` / ${data?.devices_total ?? 0}`}
-          delta={newDevices > 0 ? t('kpiNew24h', newDevices) : t('kpiNoNew24h')}
+          unit={`/ ${data?.devices_total ?? 0}`}
+          sub={newDevices > 0 ? t('kpiNew24h', newDevices) : t('kpiNoNew24h')}
           tone={newDevices > 0 ? 'warn' : undefined}
         />
-        <Kpi
+        <Figure
           label={t('kpiUntrusted')}
-          value={<AnimatedNumber value={data?.devices_untrusted ?? 0} />}
-          delta={(data?.devices_untrusted ?? 0) > 0 ? t('review') : t('allOk')}
-          tone={(data?.devices_untrusted ?? 0) > 0 ? 'warn' : 'good'}
+          value={<AnimatedNumber value={untrusted} />}
+          sub={untrusted > 0 ? t('review') : t('allOk')}
+          tone={untrusted > 0 ? 'warn' : 'good'}
         />
-        <Kpi
+        <Figure
           label={t('kpiUnread')}
-          value={<AnimatedNumber value={data?.alerts_unacknowledged ?? 0} />}
-          delta={(data?.alerts_unacknowledged ?? 0) > 0 ? t('actionNeeded') : t('allQuiet')}
-          tone={(data?.alerts_unacknowledged ?? 0) > 0 ? 'bad' : 'good'}
+          value={<AnimatedNumber value={unread} />}
+          sub={unread > 0 ? t('actionNeeded') : t('allQuiet')}
+          tone={unread > 0 ? 'bad' : 'good'}
         />
-        <Kpi
+        <Figure
           label={t('kpiQuality')}
           value={m?.avg_quality != null ? <AnimatedNumber value={m.avg_quality} /> : '—'}
-          frac={m?.avg_quality != null ? '/100' : undefined}
-          delta={worst != null ? t('kpiWorst', worst, m?.devices_measured ?? 0) : t('noData')}
+          unit={m?.avg_quality != null ? '/100' : undefined}
+          valueClassName={m?.avg_quality != null ? 'text-primary' : undefined}
+          sub={worst != null ? t('kpiWorst', worst, m?.devices_measured ?? 0) : t('noData')}
           tone={worst == null ? undefined : worst >= 80 ? 'good' : worst >= 50 ? 'warn' : 'bad'}
-          accent
           title={t('kpiQualityHint')}
         />
-        <Kpi
+        <Figure
           label={t('kpiLatency')}
-          value={m?.avg_latency_ms != null ? fmtMs(m.avg_latency_ms).replace(' ms', '') : '—'}
-          frac={m?.avg_latency_ms != null ? ' ms' : undefined}
-          delta={m?.p95_latency_ms != null ? `p95 ${fmtMs(m.p95_latency_ms)}` : undefined}
+          value={latency ? latency.replace(/\s*ms$/, '') : '—'}
+          unit={latency?.endsWith('ms') ? 'ms' : undefined}
+          sub={m?.p95_latency_ms != null ? `p95 ${fmtMs(m.p95_latency_ms)}` : undefined}
           title={t('kpiLatencyHint')}
         />
-        <Kpi
+        <Figure
           label={t('kpiLastScan')}
           value={data?.last_scan ? fmtAgo(data.last_scan) : '—'}
-          delta={
+          valueClassName="text-[30px] leading-[1.2]"
+          sub={
             data?.last_scan_duration_s != null
               ? `${t('kpiTook', fmtDuration(data.last_scan_duration_s))}${data?.next_scan ? ` · ${t('kpiNext', new Date(data.next_scan).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))}` : ''}`
               : t('noScans')

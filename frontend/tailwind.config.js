@@ -7,9 +7,9 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Inter"', ...defaultTheme.fontFamily.sans],
-        mono: ['"JetBrains Mono"', ...defaultTheme.fontFamily.mono],
-        display: ['"Space Grotesk"', '"Inter"', ...defaultTheme.fontFamily.sans],
+        sans: ['"Geist Variable"', ...defaultTheme.fontFamily.sans],
+        mono: ['"Geist Mono Variable"', ...defaultTheme.fontFamily.mono],
+        display: ['"Geist Variable"', ...defaultTheme.fontFamily.sans],
       },
       colors: {
         border: "rgb(var(--border) / <alpha-value>)",
@@ -68,10 +68,12 @@ module.exports = {
         xs: "calc(var(--radius) - 6px)",
       },
       boxShadow: {
-        xs: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
-        hard: "4px 4px 0 0 rgb(0 0 0 / 0.55)",
-        "hard-lg": "6px 6px 0 0 rgb(0 0 0 / 0.6)",
-        "hard-cyan": "4px 4px 0 0 rgb(45 226 230 / 0.22)",
+        xs: '0 1px 2px 0 rgb(0 0 0 / 0.05)',
+        // The old offset 'hard' shadows are gone; these names stay so any
+        // leftover class renders a soft, quiet lift instead.
+        hard: '0 12px 40px -12px rgb(0 0 0 / 0.8)',
+        'hard-lg': '0 24px 60px -16px rgb(0 0 0 / 0.85)',
+        'hard-cyan': '0 0 0 1px rgb(45 226 230 / 0.25), 0 8px 30px -10px rgb(45 226 230 / 0.35)',
       },
       keyframes: {
         "accordion-down": {
