@@ -264,3 +264,71 @@ def test_reverse_proxy_origin_allowed(tmp_path):
     client = _client(tmp_path, base_url="http://127.0.0.1:8600")
     headers = {**AUTH, "Origin": "https://netscan.example", "X-Forwarded-Host": "netscan.example"}
     assert client.post("/api/alerts/1/ack", headers=headers).status_code == 404
+
+
+# --- A dashboard on another origin (CORS) ----------------------------------- #
+
+PANEL = "http://panel.lan:5173"
+
+
+def _cors_client(tmp_path, monkeypatch, token: str = TOKEN) -> TestClient:
+    # create_app() reads the allowed origins from the environment.
+    monkeypatch.setenv("NETSCAN_API_CORS_ORIGINS", f"{PANEL},https://other.lan")
+    return _client(tmp_path, token=token)
+
+
+def _preflight(origin: str, method: str = "GET") -> dict[str, str]:
+    return {
+        "Origin": origin,
+        "Access-Control-Request-Method": method,
+        "Access-Control-Request-Headers": "content-type,x-api-key",
+    }
+
+
+@pytest.mark.parametrize("token", ["", TOKEN])
+@pytest.mark.parametrize("method", ["GET", "POST", "PATCH", "DELETE"])
+def test_preflight_needs_no_token(tmp_path, monkeypatch, token, method):
+    client = _cors_client(tmp_path, monkeypatch, token)
+    resp = client.options("/api/devices", headers=_preflight(PANEL, method))
+    assert resp.status_code == 200
+    assert resp.headers["access-control-allow-origin"] == PANEL
+
+
+@pytest.mark.parametrize("token", ["", TOKEN])
+def test_preflight_from_other_origin_refused(tmp_path, monkeypatch, token):
+    client = _cors_client(tmp_path, monkeypatch, token)
+    resp = client.options("/api/devices", headers=_preflight("https://evil.example"))
+    assert resp.status_code in (400, 401)
+    assert "access-control-allow-origin" not in resp.headers
+
+
+def test_plain_options_still_needs_token(tmp_path, monkeypatch):
+    client = _cors_client(tmp_path, monkeypatch)
+    assert client.options("/api/devices", headers={"Origin": PANEL}).status_code == 401
+
+
+def test_allowed_origin_can_read_auth_errors(tmp_path, monkeypatch):
+    client = _cors_client(tmp_path, monkeypatch)
+    resp = client.get("/api/health", headers={"Origin": PANEL})
+    assert resp.status_code == 401
+    assert resp.headers["access-control-allow-origin"] == PANEL
+    for i in range(11):
+        resp = client.get("/api/health", headers={"Origin": PANEL, "X-API-Key": f"wrong-{i}"})
+    assert resp.status_code == 429
+    assert resp.headers["access-control-allow-origin"] == PANEL
+
+
+def test_allowed_origin_can_write_with_token(tmp_path, monkeypatch):
+    client = _cors_client(tmp_path, monkeypatch)
+    resp = client.post("/api/alerts/1/ack", headers={**AUTH, "Origin": PANEL})
+    assert resp.status_code == 404  # reached the endpoint: no such alert
+    assert resp.headers["access-control-allow-origin"] == PANEL
+
+
+def test_other_origin_gets_no_cors_headers(tmp_path, monkeypatch):
+    client = _cors_client(tmp_path, monkeypatch)
+    headers = {**AUTH, "Origin": "https://evil.example"}
+    assert "access-control-allow-origin" not in client.get("/api/health", headers=headers).headers
+    resp = client.post("/api/alerts/1/ack", headers=headers)
+    assert resp.status_code == 403
+    assert "access-control-allow-origin" not in resp.headers
