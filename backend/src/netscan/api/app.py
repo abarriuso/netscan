@@ -536,13 +536,6 @@ def create_app() -> FastAPI:
         version=__version__,
         lifespan=lifespan,
     )
-    cors_origins = load_settings().api_cors_origins
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=cors_origins,
-        allow_methods=["GET", "POST", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "X-API-Key", "Content-Type"],
-    )
 
     @app.exception_handler(Exception)
     async def unhandled_exception_handler(request: Request, exc: Exception):
@@ -612,6 +605,16 @@ def create_app() -> FastAPI:
                 client=client_ip,
             )
         return response
+
+    # Added last, so it runs first: a browser's preflight carries no token and has
+    # to be answered before the auth check, and the 401/403/429 need the CORS
+    # headers too, or a dashboard on another origin cannot read them.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=load_settings().api_cors_origins,
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "X-API-Key", "Content-Type"],
+    )
 
     @app.get("/api/health")
     def health() -> dict[str, str]:

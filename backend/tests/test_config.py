@@ -6,6 +6,8 @@ SPDX-License-Identifier: GPL-2.0-or-later
 
 from pathlib import Path
 
+import pytest
+
 from netscan.config import Settings, load_settings
 
 
@@ -63,3 +65,31 @@ def test_db_url_default(tmp_path: Path):
     settings = Settings(data_dir=tmp_path)
     assert settings.db_url.startswith("sqlite:///")
     assert str(tmp_path) in settings.db_url
+
+
+ORIGINS = ["http://panel.lan:5173", "https://other.lan"]
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "http://panel.lan:5173,https://other.lan",
+        " http://Panel.lan:5173/ , https://other.lan/ ,",
+        '["http://panel.lan:5173", "https://other.lan"]',
+    ],
+)
+def test_cors_origins_from_env(monkeypatch, tmp_path: Path, value):
+    monkeypatch.setenv("NETSCAN_API_CORS_ORIGINS", value)
+    assert load_settings(tmp_path / "nope.yaml").api_cors_origins == ORIGINS
+
+
+def test_empty_cors_origins_allow_nobody(monkeypatch, tmp_path: Path):
+    monkeypatch.setenv("NETSCAN_API_CORS_ORIGINS", "")
+    assert load_settings(tmp_path / "nope.yaml").api_cors_origins == []
+
+
+@pytest.mark.parametrize("value", [", ".join(ORIGINS), f"[{', '.join(ORIGINS)}]"])
+def test_cors_origins_from_yaml(tmp_path: Path, value):
+    cfg = tmp_path / "netscan.yaml"
+    cfg.write_text(f"api_cors_origins: {value}\n", encoding="utf-8")
+    assert load_settings(cfg).api_cors_origins == ORIGINS

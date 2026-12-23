@@ -15,15 +15,16 @@ variables, never be committed to the YAML file.
 from __future__ import annotations
 
 import ipaddress
+import json
 import os
 import re
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 from urllib.parse import urlsplit
 
 import yaml
 from pydantic import BaseModel, Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 _HOSTNAME_RE = re.compile(
     r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}[A-Za-z0-9])?)*$"
@@ -173,7 +174,10 @@ class Settings(BaseSettings):
     # Empty = no auth (only safe on localhost). Set NETSCAN_API_TOKEN when
     # exposing the API beyond this machine.
     api_token: str = ""
-    api_cors_origins: list[str] = Field(
+    # Other origins whose pages may call the API: a comma-separated string or a
+    # list (JSON in the environment variable). NoDecode hands the variable to the
+    # validator as it is: on its own, pydantic-settings only accepts JSON.
+    api_cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
     )
 
@@ -185,6 +189,19 @@ class Settings(BaseSettings):
 
     # Apprise notification URLs (ntfy://, tgram://, discord://, ...)
     notify_urls: list[str] = Field(default_factory=list)
+
+    @field_validator("api_cors_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            return json.loads(value) if value.lstrip().startswith("[") else value.split(",")
+        return value
+
+    @field_validator("api_cors_origins")
+    @classmethod
+    def _clean_origins(cls, value: list[str]) -> list[str]:
+        """Written the way browsers send them: lower case, no trailing slash."""
+        return [origin.strip().rstrip("/").lower() for origin in value if origin.strip()]
 
     @property
     def db_url(self) -> str:

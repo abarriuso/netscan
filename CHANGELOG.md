@@ -5,6 +5,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ## [Unreleased]
 
+### Corregido — API desde otro origen (CORS)
+- **`NETSCAN_API_CORS_ORIGINS` separada por comas**, como dice el README: el
+  servidor no arrancaba si no era una lista JSON, que sigue valiendo. También se
+  admite en `netscan.yaml`, y ya no importan las mayúsculas ni la barra final.
+- **Con token, el navegador bloqueaba las llamadas** de los orígenes permitidos:
+  la comprobación previa (`OPTIONS`) recibía un 401. Ahora se contesta sin
+  token, y los errores 401, 403 y 429 llevan las cabeceras CORS, así que el
+  panel puede leerlos y pedir el token.
+
 ### Cambiado — rediseño del dashboard
 - **Color con significado**: cian para lo que está vivo o activo, ámbar para lo
   que hay que mirar y rojo para los fallos; el resto, incluido "todo bien", en
