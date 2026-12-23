@@ -16,16 +16,11 @@ browser.
 
 ## Header
 
-- **Logo, name and discovery mode.** The badge says how hosts are found:
-  `ARP discovery` (running as admin/root: raw ARP with scapy) or
-  `ICMP sweep (no admin)` (ping sweep + the OS ARP cache — same hosts on the
-  local segment, a bit slower, refused above a /20). `ICMP win-api`,
-  `dgram` or `raw` is the backend used for pings (native API or ICMP
-  sockets, not one `ping` process per probe); `subprocess` means it had to
-  fall back to the system `ping` command.
+- **The nine tabs**, with the open one underlined. On a phone they scroll
+  sideways under the logo.
 - **Live / Polling / Offline.** State of the event stream: WebSocket, HTTP
   fallback, or API unreachable.
-- **Run scan** menu (shortcuts **R** quick, **F** full):
+- **Scan** menu (shortcuts **R** quick, **F** full):
   - *Quick scan* — discovery, reverse DNS, mDNS, the 27 most common TCP ports,
     HTTP/TLS fingerprint of web UIs and 5 ICMP echoes per host (plus
     `nmap -sV` if installed). Roughly 20–60 s on a /24.
@@ -34,13 +29,30 @@ browser.
     Minutes.
   - *Individual tools* — run a single stage (ARP discovery only, mDNS, nmap,
     RustScan, nuclei, whatweb, testssl.sh). Tools that are not installed are
-    shown greyed out with "not installed".
+    listed with "not installed".
 - While a scan runs the header shows the stage, `done/total` hosts, elapsed
-  time, a linear ETA during the per-host stage, the last backend line (click
-  it to jump to Live) and a `fallback` badge if progress is arriving over
-  HTTP polling instead of WebSocket.
+  time, a linear ETA during the per-host stage and the last backend line (click
+  it to jump to Live); "Polling" appears there if progress is arriving over
+  HTTP instead of WebSocket.
 - **ES/EN** switches the language (it starts in the browser's language),
   **?** replays the tutorial and the **key** opens the API-token dialog.
+
+The **discovery mode** is at the foot of every page: `ARP discovery` (running
+as admin/root: raw ARP with scapy) or `ICMP sweep (no admin)` (ping sweep + the
+OS ARP cache: same hosts on the local segment, a bit slower, refused above a
+/20). Next to it is the backend used for pings (native API or ICMP sockets, not
+one `ping` process per probe), or the system `ping` command if it had to fall
+back to it.
+
+## The 3D charts
+
+Five tabs open with a chart that goes from side to side of the window. Its
+text is ordinary HTML, always the same size and never covered by another label.
+Point at anything for its details, click a device for its profile, drag to turn
+the chart. Cyan is alive or active, amber needs a look, red is a failure or a
+high risk, and grey is offline. On a phone, and in browsers without WebGL2, the
+same data is shown as a list or a flat chart. With "reduce motion" set in the
+system, nothing moves.
 
 ## 1 · Live — "is everything up right now?"
 
@@ -50,8 +62,9 @@ browser.
   LAN RTT (devices answering ICMP/TCP), gateway RTT, Internet RTT (to
   `live_wan_targets`, 1.1.1.1 and 8.8.8.8 by default), Internet loss over the
   last minute, and the probe cadence with the duration of the last tick.
-- **Live latency chart** of the last minutes (LAN mean, gateway, Internet and
-  the number of devices responding), refreshed every 3 s.
+- **Live latency chart** of the last minutes: one strip each for the gateway,
+  the LAN mean and Internet, refreshed every 3 s. Point at it for the values of
+  that moment and how many devices were answering.
 - **How a device is probed:** ICMP echo → TCP connect to a port already known
   to be open → ARP (Windows `SendARP`; on Linux the kernel neighbour table,
   where `REACHABLE` counts as up). The ARP step proves the device is there but
@@ -73,10 +86,12 @@ browser.
 
 It is the tab in the screenshot at the top of this README.
 
-- **KPI cards**, each with a real sub-figure: devices online (new in the last
+- **Key figures**, each with a real sub-figure: devices online (new in the last
   24 h), unverified devices, unread alerts, average quality (and the worst
   device), average latency (and p95), last scan (duration and next scheduled
-  scan). Hover a card for its exact formula.
+  scan). Hover quality or latency for its exact formula.
+- **A column for each device**, as tall as its latency, its open ports or its
+  quality. An offline device can be woken up from its card.
 - **System status** of the NetScan host: CPU per core, RAM/swap, disks, live
   traffic per interface with link speed, the NetScan process, requests served,
   WebSocket clients, whether auth is on, whether the dashboard is built,
@@ -96,32 +111,37 @@ It is the tab in the screenshot at the top of this README.
   0–100**, open ports (with the `nmap -sV` version in the tooltip when known)
   and trust.
 - Sortable columns (missing values always go last) and a text filter. On a
-  phone the table becomes stacked cards that keep every metric.
+  phone the table becomes a list that keeps every metric.
 - Per-row actions: **mark as trusted** (removes the "untrusted" risk factor and
   the review flag), **speed test** (latency/jitter/loss/TCP handshake on
-  demand) and **Wake-on-LAN**.
+  demand) and, on offline devices, **Wake-on-LAN**.
 - **Export** CSV or JSON with role, risk and 24 h availability.
 - Clicking a name opens the **device profile** (see below).
 
 ## 4 · Map — where every device sits
 
-![Map tab: latency radar and IP address map](screenshots/map.png)
+![Map tab: 3D latency radar and IP address map](screenshots/map.png)
 
 - **Latency radar**: the gateway in the centre; each device at a distance equal
-  to its live RTT on a log scale (rings at 0.5 / 1 / 5 / 20 / 100 ms). Sector
-  and icon = role, node size = open ports, pulsing ring = high/critical risk,
-  amber dot = not trusted, dashed = offline. Drag to pan, wheel to zoom, labels
-  by name, IP or none; click a node for its profile.
+  to its live RTT on a log scale (rings at 0.5 / 1 / 5 / 20 / 100 ms, and a
+  dashed one for the offline or unmeasured). Sector and icon = role, block size
+  = open ports, red link and name = high/critical risk, amber dot = not
+  verified, and the light on each link runs slower the longer it takes to
+  answer. Pick a role to leave only its devices lit. Drag to turn, zoom with the
+  buttons, labels by name, IP or none; click a device for its profile.
 - **IP address map** of the scanned subnet: every address coloured as network,
   broadcast, gateway, this host, in use (online/offline) or free, with
   utilisation. Supports up to a /22 (1024 addresses).
 
 ## 5 · Security — what is exposed and why it matters
 
-![Security tab: risk summary, risk ranking, gateway integrity and exposed services](screenshots/security.png)
+![Security tab: risk summary, a tower for each device and the risk ranking](screenshots/security.png)
 
-- **Network risk** summary: mean score, devices not trusted, randomised MACs,
-  certificates expiring in < 30 days.
+- **Network risk** summary: mean score, devices at each level, devices not
+  verified, randomised MACs, certificates expiring in < 30 days and scanner
+  findings.
+- **A tower for each device**, as tall as its score, highest first (the 48 with
+  the most risk).
 - **Risk ranking**: every device with its 0–100 score and each factor itemised
   with points, evidence and a fix. Scale: 0–19 low · 20–44 medium · 45–69 high
   · 70–100 critical. The factors are heuristic and transparent, e.g. Telnet
@@ -141,8 +161,10 @@ It is the tab in the screenshot at the top of this README.
 
 ## 6 · Analytics — how the network evolves
 
-![Analytics tab: trends per scan, top vendors/OS/ports and web services](screenshots/analytics.png)
+![Analytics tab: port matrix and trends per scan](screenshots/analytics.png)
 
+- **Port matrix**: devices in rows, ports in columns and a block for each open
+  port, amber if it is a risky one (up to 40 devices and 28 ports).
 - **Trends over time**, one point per scan: average latency, average quality,
   average throughput, devices per scan, packet loss and devices answering
   ICMP. Needs at least 2 scans; the last 200 scans are kept.
@@ -154,7 +176,7 @@ It is the tab in the screenshot at the top of this README.
 
 ## 7 · Tools — diagnostics run from the NetScan host
 
-![Tools tab: HTTP timing, TLS inspector and DNS lookup results](screenshots/tools.png)
+![Tools tab: ping, traceroute and HTTP timing results](screenshots/tools.png)
 
 Everything runs on the **server**, so results show the network as seen from
 the machine running NetScan, not from your browser. No external binaries are
@@ -178,7 +200,8 @@ needed, and every probe also streams to the terminal (filter "tools").
 ![Integrations tab: Proxmox VE, TrueNAS, AdGuard Home, Pi-hole and bookmarks](screenshots/integrations.png)
 
 - **Proxmox VE** (several nodes/clusters): guests (VMs and CTs) with state,
-  vCPUs and memory (first 8 listed), guests running/total and PVE version.
+  vCPUs and memory, CPU and memory of each node, guests running/total and PVE
+  version.
 - **TrueNAS** CORE/SCALE: pools with used capacity and health, and system
   alerts. (The API also collects disks and SMART results; the panel does not
   draw them yet.)
@@ -227,6 +250,6 @@ certificates), **risk** (each factor with evidence and fix) and **timeline**
 
 ## First-run tutorial
 
-On the first visit a **guided tutorial** (spotlight, mission counter, typed-out
-dialogue; → / Enter, ← and Esc) walks through every section and offers to
+On the first visit a **guided tutorial** (spotlight and step counter;
+→ / Enter, ← and Esc) walks through every section and offers to
 launch the first quick scan. Replay it any time with the **?** button.

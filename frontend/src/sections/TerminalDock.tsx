@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, CircleX, Download, Pause, Play, Search, SquareTerminal, Trash2, TriangleAlert } from 'lucide-react'
-import { useMergedFeed, useEventStreamConnection, useStreamState } from '@/hooks/useFeed'
-import { clearBack } from '@/lib/eventStream'
-import { clearFront, logFront } from '@/lib/telemetry'
-import { fmtClockMs } from '@/lib/format'
-import type { FeedLevel, FeedLine } from '@/types'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as KeyPress, type PointerEvent as Press } from 'react'
+import { ChevronUp, CircleX, Download, Pause, Play, Search, Trash2, TriangleAlert } from 'lucide-react'
+import { Kbd } from '@/components/ui/kbd'
+import Segmented from '@/components/Segmented'
+import { useEventStreamConnection, useMergedFeed, useStreamState } from '@/hooks/useFeed'
 import { useI18n, type TextKey } from '@/i18n/context'
+import { clearBack } from '@/lib/eventStream'
+import { fmtClockMs, fmtNum } from '@/lib/format'
+import { clearFront, logFront } from '@/lib/telemetry'
+import type { FeedLevel, FeedLine } from '@/types'
 
 // Source → filter group. Backend sources are the `source` field of
 // netscan.events; frontend lines are grouped under "front" whatever their source.
@@ -21,11 +23,10 @@ const GROUPS: { key: string; label: TextKey; sources: string[] }[] = [
   { key: 'logs', label: 'termGroupLogs', sources: ['log', 'system', 'integration', 'stream'] },
 ]
 
-const LEVEL_RANK: Record<FeedLevel, number> = { debug: 0, info: 1, warning: 2, error: 3 }
-const LEVEL_GLYPH: Record<FeedLevel, string> = { debug: '·', info: '›', warning: '!', error: '✖' }
+const LEVELS: readonly FeedLevel[] = ['debug', 'info', 'warning', 'error']
 const LEVEL_TEXT: Record<FeedLevel, string> = {
-  debug: 'text-muted-foreground/70',
-  info: 'text-foreground/90',
+  debug: 'text-muted-foreground',
+  info: 'text-foreground',
   warning: 'text-warn',
   error: 'text-destructive',
 }
@@ -33,12 +34,21 @@ const MAX_RENDER = 800
 const HEIGHT_KEY = 'netscan_term_h'
 const OPEN_KEY = 'netscan_term_open'
 
-function loadNumber(key: string, fallback: number): number {
+const clampHeight = (h: number) => Math.min(Math.max(160, h), Math.round(window.innerHeight * 0.85))
+
+function remember(key: string, value: string) {
   try {
-    const v = Number(localStorage.getItem(key))
-    return Number.isFinite(v) && v > 0 ? v : fallback
+    localStorage.setItem(key, value)
   } catch {
-    return fallback
+    /* storage disabled: it just won't be remembered */
+  }
+}
+
+function recall(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
   }
 }
 
@@ -63,339 +73,253 @@ function matcher(query: string): ((s: string) => boolean) | null {
   return (s) => s.toLowerCase().includes(lower)
 }
 
-function Line({ line, open, onToggle }: { line: FeedLine; open: boolean; onToggle: () => void }) {
-  const hasData = !!line.data && Object.keys(line.data).length > 0
-  return (
-    <div className={`group px-3 sm:px-4 ${line.level === 'error' ? 'bg-destructive/[0.06]' : ''} hover:bg-white/[0.03]`}>
-      <button
-        type="button"
-        onClick={hasData ? onToggle : undefined}
-        className={`flex w-full items-start gap-2 py-[1px] text-left ${hasData ? 'cursor-pointer' : 'cursor-default'}`}
-      >
-        <span className="shrink-0 tabular-nums text-muted-foreground/60">{fmtClockMs(line.t)}</span>
-        <span
-          className={`w-[22px] shrink-0 text-center text-[10px] font-medium ${line.origin === 'back' ? 'text-foreground/70' : 'text-muted-foreground/70'}`}
-          title={line.origin === 'back' ? 'backend' : 'frontend'}
-        >
-          {line.origin === 'back' ? 'BE' : 'FE'}
-        </span>
-        <span className={`w-[78px] shrink-0 truncate text-muted-foreground`}>{line.source}</span>
-        <span className={`w-3 shrink-0 text-center ${LEVEL_TEXT[line.level]}`}>{LEVEL_GLYPH[line.level]}</span>
-        <span className={`min-w-0 flex-1 whitespace-pre-wrap break-words ${LEVEL_TEXT[line.level]}`}>{line.msg}</span>
-        {hasData && <span className="shrink-0 text-[10px] text-muted-foreground/50 opacity-0 group-hover:opacity-100">{open ? '−' : '+'}{'{}'}</span>}
-      </button>
-      {open && hasData && (
-        <pre className="mb-1 ml-[150px] overflow-x-auto rounded-md border border-border/60 bg-black/40 p-2 text-[11px] text-muted-foreground">
-          {JSON.stringify(line.data, null, 2)}
-        </pre>
-      )}
-    </div>
-  )
+/** What is on screen, one event per line, ready to save. */
+function save(lines: readonly FeedLine[]) {
+  const text = lines
+    .map((l) => [new Date(l.t).toISOString(), l.origin === 'back' ? 'BE' : 'FE', l.source, l.level, l.msg, ...(l.data ? [JSON.stringify(l.data)] : [])].join('\t'))
+    .join('\n')
+  const url = URL.createObjectURL(new Blob([`${text}\n`], { type: 'text/plain;charset=utf-8' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `netscan-terminal-${new Date().toISOString().replace(/[:.]/g, '-')}.log`
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  logFront('ui', `terminal exported: ${lines.length} lines`)
 }
 
-/** Bottom-docked terminal: the live stream of everything NetScan does —
- *  backend events (scan stages, every port/HTTP/TLS/DNS probe, external
- *  commands, live-monitor ticks, API calls as the server sees them) merged
- *  with the browser's own activity (every request with status and timing,
- *  WebSocket state, errors). Toggle with the backquote key. */
+/** Docked at the bottom: the live stream of everything NetScan does. Backend
+ *  events (scan stages, every probe, external commands, monitor ticks, API calls
+ *  as the server sees them) merged with the browser's own activity (requests,
+ *  WebSocket state, errors). The backquote key opens and closes it. */
 export default function TerminalDock() {
   const { t } = useI18n()
   useEventStreamConnection()
   const feed = useMergedFeed()
   const stream = useStreamState()
-  const [open, setOpen] = useState(() => {
-    try {
-      return localStorage.getItem(OPEN_KEY) === '1'
-    } catch {
-      return false
-    }
-  })
-  const [height, setHeight] = useState(() => loadNumber(HEIGHT_KEY, 320))
-  const [groups, setGroups] = useState<Set<string>>(new Set())
-  const [minLevel, setMinLevel] = useState<FeedLevel>('debug')
-  const [query, setQuery] = useState('')
-  const [paused, setPaused] = useState<FeedLine[] | null>(null)
-  const [expanded, setExpanded] = useState<Set<string>>(new Set())
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const follow = useRef(true)
+  const [open, setOpen] = useState(() => recall(OPEN_KEY) === '1')
+  const [height, setHeight] = useState(() => clampHeight(Number(recall(HEIGHT_KEY)) || 320))
 
-  const toggleOpen = useCallback(() => {
-    setOpen((o) => {
-      try {
-        localStorage.setItem(OPEN_KEY, o ? '0' : '1')
-      } catch {
-        /* storage disabled */
-      }
-      return !o
-    })
-  }, [])
+  const toggle = useCallback(() => setOpen((o) => !o), [])
+  useEffect(() => remember(OPEN_KEY, open ? '1' : '0'), [open])
+  useEffect(() => remember(HEIGHT_KEY, String(height)), [height])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
-      if (e.key === '`' || e.key === 'º') {
-        e.preventDefault()
-        toggleOpen()
-      }
+      if (el?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el?.tagName ?? '')) return
+      if (e.key !== '`' && e.key !== 'º') return
+      e.preventDefault()
+      toggle()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [toggleOpen])
+  }, [toggle])
 
-  const source = paused ?? feed
-  const match = useMemo(() => matcher(query), [query])
-  const visible = useMemo(() => {
-    const min = LEVEL_RANK[minLevel]
-    const out = source.filter(
-      (l) =>
-        LEVEL_RANK[l.level] >= min &&
-        (groups.size === 0 || groups.has(groupOf(l))) &&
-        (!match || match(`${l.source} ${l.msg}`)),
-    )
-    return out.length > MAX_RENDER ? out.slice(out.length - MAX_RENDER) : out
-  }, [source, minLevel, groups, match])
-
-  useEffect(() => {
-    const el = scrollRef.current
-    if (el && follow.current && open) el.scrollTop = el.scrollHeight
-  }, [visible, open])
-
-  // Wall clock for the events/min rate, refreshed off-render.
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 5000)
-    return () => clearInterval(id)
-  }, [])
-  const perMin = useMemo(() => feed.filter((l) => now - l.t < 60_000).length, [feed, now])
-  const counts = useMemo(() => {
-    let warn = 0
-    let err = 0
-    let be = 0
+  const count = useMemo(() => {
+    const n = { back: 0, front: 0, warning: 0, error: 0 }
     for (const l of feed) {
-      if (l.origin === 'back') be++
-      if (l.level === 'warning') warn++
-      else if (l.level === 'error') err++
+      n[l.origin]++
+      if (l.level === 'warning' || l.level === 'error') n[l.level]++
     }
-    return { warn, err, be, fe: feed.length - be }
+    return n
   }, [feed])
-  const last = useMemo(() => {
-    for (let i = feed.length - 1; i >= 0; i--) if (feed[i].level !== 'debug') return feed[i]
-    return feed[feed.length - 1]
-  }, [feed])
-  const newWhilePaused = paused ? feed.length - paused.length : 0
-
-  const startResize = (e: React.MouseEvent) => {
-    e.preventDefault()
-    const startY = e.clientY
-    const startH = height
-    const onMove = (ev: MouseEvent) => {
-      const h = Math.min(Math.max(160, startH + (startY - ev.clientY)), Math.round(window.innerHeight * 0.85))
-      setHeight(h)
-    }
-    const onUp = () => {
-      window.removeEventListener('mousemove', onMove)
-      window.removeEventListener('mouseup', onUp)
-      setHeight((h) => {
-        try {
-          localStorage.setItem(HEIGHT_KEY, String(h))
-        } catch {
-          /* storage disabled */
-        }
-        return h
-      })
-    }
-    window.addEventListener('mousemove', onMove)
-    window.addEventListener('mouseup', onUp)
-  }
-
-  const download = () => {
-    const text = visible
-      .map(
-        (l) =>
-          `${new Date(l.t).toISOString()}\t${l.origin === 'back' ? 'BE' : 'FE'}\t${l.source}\t${l.level}\t${l.msg}` +
-          (l.data ? `\t${JSON.stringify(l.data)}` : ''),
-      )
-      .join('\n')
-    const blob = new Blob([text + '\n'], { type: 'text/plain;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `netscan-terminal-${new Date().toISOString().replace(/[:.]/g, '-')}.log`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-    logFront('ui', `terminal exported: ${visible.length} lines`)
-  }
-
-  const streamPill =
-    stream === 'live'
-      ? { dot: 'bg-primary', label: t('termLive') }
-      : stream === 'polling'
-        ? { dot: 'bg-warn', label: t('termPolling') }
-        : stream === 'offline'
-          ? { dot: 'bg-destructive', label: t('termOffline') }
-          : { dot: 'bg-muted-foreground', label: t('termConnecting') }
-
-  const toggleGroup = (key: string) =>
-    setGroups((g) => {
-      const next = new Set(g)
-      if (next.has(key)) next.delete(key)
-      else next.add(key)
-      return next
-    })
-
-  const chip = (active: boolean) =>
-    `inline-block rounded-full px-2.5 py-1 text-xs transition-colors first-letter:uppercase ${active ? 'bg-white/[0.1] text-foreground' : 'text-muted-foreground hover:text-foreground'}`
+  const last = useMemo(() => feed.filter((l) => l.level !== 'debug').at(-1) ?? feed.at(-1), [feed])
+  const dot = { live: 'bg-primary', polling: 'bg-warn', offline: 'bg-destructive', connecting: 'bg-muted-foreground' }[stream]
 
   return (
     <>
-      <div aria-hidden style={{ height: open ? height + 8 : 46 }} />
-      <section
-        data-tour="terminal"
-        aria-label={t('termTitle')}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.07] bg-[rgb(6_8_11/0.92)] text-xs backdrop-blur-xl"
-      >
-        {open && (
-          <div
-            onMouseDown={startResize}
-            className="absolute inset-x-0 -top-1 h-2 cursor-ns-resize"
-            title="resize"
-            aria-hidden
-          />
-        )}
-        {/* status bar — always visible */}
-        <div className="flex h-[38px] items-center gap-3 px-3 sm:px-4">
-          <button onClick={toggleOpen} className="press flex shrink-0 items-center gap-2 text-foreground transition-colors hover:text-primary" aria-expanded={open}>
-            <SquareTerminal className="h-4 w-4" />
-            <span className="hidden text-[13px] first-letter:uppercase sm:inline-block">{t('termTitle')}</span>
-            {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
+      {open && <div aria-hidden style={{ height }} />}
+      <section data-tour="terminal" aria-label={t('termTitle')} className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-background/95 text-xs backdrop-blur-xl">
+        {open && <Resizer height={height} onResize={setHeight} />}
+        <div className="flex h-dock items-center gap-4 px-gutter">
+          <button onClick={toggle} aria-expanded={open} className="flex h-full shrink-0 items-center gap-2 text-[0.8125rem] hover:text-primary">
+            <ChevronUp className={`h-3.5 w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+            {t('termTitle')}
           </button>
-          <span className={"flex shrink-0 items-center gap-2 text-muted-foreground"}>
-            <span className={`h-1.5 w-1.5 rounded-full ${streamPill.dot} ${stream === 'live' ? 'animate-pulse' : ''}`} />
-            <span className="inline-block first-letter:uppercase">{streamPill.label}</span>
+          <span title={t(`stream_${stream}`)} className="flex shrink-0 items-center gap-2 text-muted-foreground">
+            <i className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+            <span className="max-sm:sr-only">{t(`link_${stream}`)}</span>
           </span>
-          <span className="hidden shrink-0 tabular-nums text-muted-foreground md:inline">
-            BE {counts.be.toLocaleString()} · FE {counts.fe.toLocaleString()} · {t('termRate', perMin)}
-          </span>
-          <button
-            onClick={toggleOpen}
-            className={`min-w-0 flex-1 truncate text-left ${last ? LEVEL_TEXT[last.level] : 'text-muted-foreground'}`}
-            title={last?.msg}
-          >
+          <Rate feed={feed} back={count.back} front={count.front} />
+          <button onClick={toggle} title={last?.msg} className={`h-full min-w-0 flex-1 truncate text-left ${last ? LEVEL_TEXT[last.level] : 'text-muted-foreground'}`}>
             {last ? (
               <>
-                <span className={`mr-2 text-muted-foreground`}>{last.source}</span>
+                <span className="mr-2 text-muted-foreground">{last.source}</span>
                 {last.msg}
               </>
             ) : (
               t('termEmpty')
             )}
           </button>
-          {counts.warn > 0 && (
-            <span className="flex shrink-0 items-center gap-1 tabular-nums text-warn" title="warnings">
-              <TriangleAlert className="h-3.5 w-3.5" aria-hidden /> {counts.warn}
+          {count.warning > 0 && (
+            <span className="flex shrink-0 items-center gap-1.5 tabular-nums text-warn" title={t('level', 'warning')}>
+              <TriangleAlert className="h-3.5 w-3.5" aria-hidden /> {count.warning}
             </span>
           )}
-          {counts.err > 0 && (
-            <span className="flex shrink-0 items-center gap-1 tabular-nums text-destructive" title="errors">
-              <CircleX className="h-3.5 w-3.5" aria-hidden /> {counts.err}
+          {count.error > 0 && (
+            <span className="flex shrink-0 items-center gap-1.5 tabular-nums text-destructive" title={t('level', 'error')}>
+              <CircleX className="h-3.5 w-3.5" aria-hidden /> {count.error}
             </span>
           )}
-          <kbd className="hidden shrink-0 rounded bg-white/[0.06] px-1.5 py-0.5 font-sans text-[11px] text-muted-foreground lg:inline" title={t('termHotkey')}>
+          <Kbd title={t('termHotkey')}>
             `
-          </kbd>
+          </Kbd>
         </div>
-
-        {open && (
-          <div style={{ height: height - 38 }} className="flex flex-col border-t border-white/[0.07]">
-            {/* toolbar */}
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-white/[0.07] px-3 py-1.5 sm:px-4">
-              <button className={chip(groups.size === 0)} onClick={() => setGroups(new Set())}>
-                {t('termGroupAll')}
-              </button>
-              {GROUPS.map((g) => (
-                <button key={g.key} className={chip(groups.has(g.key))} onClick={() => toggleGroup(g.key)}>
-                  {t(g.label)}
-                </button>
-              ))}
-              <button className={chip(groups.has('front'))} onClick={() => toggleGroup('front')}>
-                {t('termGroupFront')}
-              </button>
-              <span className="mx-1 h-4 w-px bg-border" />
-              {(['debug', 'info', 'warning', 'error'] as FeedLevel[]).map((lvl) => (
-                <button key={lvl} className={chip(minLevel === lvl)} onClick={() => setMinLevel(lvl)} title={t('termLevel')}>
-                  ≥{lvl}
-                </button>
-              ))}
-              <div className="ml-auto flex items-center gap-1.5">
-                <label className="flex items-center gap-1.5 rounded-full bg-white/[0.05] px-2.5">
-                  <Search className="h-3 w-3 text-muted-foreground" />
-                  <input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder={t('termSearch')}
-                    aria-label={t('termSearch')}
-                    className="h-6 w-36 bg-transparent text-[11px] outline-none placeholder:text-muted-foreground/60 sm:w-56"
-                  />
-                </label>
-                <button
-                  className={chip(!!paused)}
-                  onClick={() => setPaused((p) => (p ? null : feed))}
-                  title={paused ? t('termResume') : t('termPause')}
-                >
-                  {paused ? <Play className="inline h-3 w-3" /> : <Pause className="inline h-3 w-3" />}
-                  {paused && newWhilePaused > 0 ? ` ${t('termNew', newWhilePaused)}` : ''}
-                </button>
-                <button
-                  className={chip(false)}
-                  onClick={() => {
-                    clearBack()
-                    clearFront()
-                    setPaused(null)
-                  }}
-                  title={t('termClear')}
-                >
-                  <Trash2 className="inline h-3 w-3" />
-                </button>
-                <button className={chip(false)} onClick={download} title={t('termDownload')}>
-                  <Download className="inline h-3 w-3" />
-                </button>
-              </div>
-            </div>
-            {/* lines */}
-            <div
-              ref={scrollRef}
-              onScroll={(e) => {
-                const el = e.currentTarget
-                follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 32
-              }}
-              className="min-h-0 flex-1 overflow-y-auto py-2 font-mono leading-[1.7]"
-              role="log"
-              aria-live="off"
-            >
-              {visible.length === 0 ? (
-                <p className="px-4 py-3 text-muted-foreground">{t('termEmpty')}</p>
-              ) : (
-                visible.map((line) => (
-                  <Line
-                    key={line.id}
-                    line={line}
-                    open={expanded.has(line.id)}
-                    onToggle={() =>
-                      setExpanded((s) => {
-                        const next = new Set(s)
-                        if (next.has(line.id)) next.delete(line.id)
-                        else next.add(line.id)
-                        return next
-                      })
-                    }
-                  />
-                ))
-              )}
-            </div>
-          </div>
-        )}
+        {open && <Log feed={feed} height={height} />}
       </section>
     </>
+  )
+}
+
+/** The top edge: drag it, or use the arrow keys on it. */
+function Resizer({ height, onResize }: { height: number; onResize: (h: number) => void }) {
+  const { t } = useI18n()
+  const onMove = (e: Press) => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) onResize(clampHeight(window.innerHeight - e.clientY))
+  }
+  const onKey = (e: KeyPress) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+    e.preventDefault()
+    onResize(clampHeight(height + (e.key === 'ArrowUp' ? 32 : -32)))
+  }
+  return (
+    <div
+      role="separator"
+      aria-orientation="horizontal"
+      aria-label={t('termResize')}
+      aria-valuenow={height}
+      tabIndex={0}
+      onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+      onPointerMove={onMove}
+      onKeyDown={onKey}
+      className="absolute inset-x-0 -top-1.5 h-3 cursor-ns-resize touch-none focus-visible:outline-offset-0"
+    />
+  )
+}
+
+/** How many lines there are of each side, and how fast they come. */
+function Rate({ feed, back, front }: { feed: FeedLine[]; back: number; front: number }) {
+  const { t } = useI18n()
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 5000)
+    return () => clearInterval(id)
+  }, [])
+  const perMinute = useMemo(() => feed.filter((l) => now - l.t < 60_000).length, [feed, now])
+  return (
+    <span className="hidden shrink-0 tabular-nums text-muted-foreground xl:inline">
+      {[t('termCounts', fmtNum(back), fmtNum(front)), t('termRate', perMinute)].join(' · ')}
+    </span>
+  )
+}
+
+/** The lines, and what chooses which ones to see. */
+function Log({ feed, height }: { feed: FeedLine[]; height: number }) {
+  const { t } = useI18n()
+  const [groups, setGroups] = useState<ReadonlySet<string>>(new Set())
+  const [level, setLevel] = useState<FeedLevel>('debug')
+  const [query, setQuery] = useState('')
+  /** What the feed held when it was paused. */
+  const [paused, setPaused] = useState<FeedLine[] | null>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const follow = useRef(true)
+
+  const lines = useMemo(() => {
+    const matches = matcher(query)
+    const min = LEVELS.indexOf(level)
+    return (paused ?? feed)
+      .filter((l) => LEVELS.indexOf(l.level) >= min && (!groups.size || groups.has(groupOf(l))) && (!matches || matches(`${l.source} ${l.msg}`)))
+      .slice(-MAX_RENDER)
+  }, [feed, paused, level, groups, query])
+
+  useEffect(() => {
+    if (box.current && follow.current) box.current.scrollTop = box.current.scrollHeight
+  }, [lines, height])
+
+  const toggleGroup = (key: string) =>
+    setGroups((g) => {
+      const next = new Set(g)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
+  const clear = () => {
+    clearBack()
+    clearFront()
+    setPaused(null)
+  }
+  const missed = paused ? feed.length - paused.length : 0
+
+  return (
+    <div style={{ height }} className="flex flex-col border-t border-white/[0.08]">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-1 px-gutter py-1.5">
+        <div role="group" aria-label={t('termSources')} className="flex flex-wrap gap-x-4">
+          <button aria-pressed={groups.size === 0} onClick={() => setGroups(new Set())} className="word py-1.5">
+            {t('termGroupAll')}
+          </button>
+          {[...GROUPS, { key: 'front', label: 'termGroupFront' } as const].map((g) => (
+            <button key={g.key} aria-pressed={groups.has(g.key)} onClick={() => toggleGroup(g.key)} className="word py-1.5">
+              {t(g.label)}
+            </button>
+          ))}
+        </div>
+        <Segmented label={t('termLevel')} value={level} onChange={setLevel} options={LEVELS.map((l) => ({ value: l, label: <span className="text-xs">{t('levelFrom', l)}</span> }))} className="gap-x-4" />
+        <div className="ml-auto flex items-center">
+          <label className="mr-3 flex items-center gap-2 border-b border-white/20 focus-within:border-primary">
+            <Search className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('termSearch')} aria-label={t('termSearch')} className="h-7 w-48 bg-transparent outline-none placeholder:text-muted-foreground" />
+          </label>
+          {missed > 0 && <span className="mr-1 tabular-nums text-primary">{t('termNew', missed)}</span>}
+          <button onClick={() => setPaused(paused ? null : feed)} title={t(paused ? 'termResume' : 'termPause')} aria-label={t(paused ? 'termResume' : 'termPause')} className="icon-button">
+            {paused ? <Play /> : <Pause />}
+          </button>
+          <button onClick={clear} title={t('termClear')} aria-label={t('termClear')} className="icon-button">
+            <Trash2 />
+          </button>
+          <button onClick={() => save(lines)} title={t('termDownload')} aria-label={t('termDownload')} className="icon-button">
+            <Download />
+          </button>
+        </div>
+      </div>
+      <div
+        ref={box}
+        role="log"
+        aria-live="off"
+        aria-label={t('termTitle')}
+        tabIndex={0}
+        onScroll={({ currentTarget: el }) => {
+          follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 32
+        }}
+        className="min-h-0 flex-1 overflow-y-auto pb-2 font-mono leading-[1.7]"
+      >
+        {lines.length === 0 && <p className="px-gutter py-3 text-muted-foreground">{t('termEmpty')}</p>}
+        {lines.map((l) => (
+          <Line key={l.id} line={l} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function Line({ line }: { line: FeedLine }) {
+  const { t } = useI18n()
+  const text = (
+    <>
+      <span className="shrink-0 tabular-nums text-muted-foreground">{fmtClockMs(line.t)}</span>
+      <span className="w-5 shrink-0 text-muted-foreground" title={t(line.origin === 'back' ? 'termBack' : 'termFront')}>
+        {line.origin === 'back' ? 'BE' : 'FE'}
+      </span>
+      <span className="w-20 shrink-0 truncate text-muted-foreground max-sm:hidden">{line.source}</span>
+      <span className={`min-w-0 flex-1 whitespace-pre-wrap break-words ${LEVEL_TEXT[line.level]}`}>{line.msg}</span>
+    </>
+  )
+  if (!line.data || Object.keys(line.data).length === 0) return <p className="flex gap-3 px-gutter hover:bg-white/[0.03]">{text}</p>
+  return (
+    <details className="px-gutter hover:bg-white/[0.03]">
+      <summary className="flex cursor-pointer list-none gap-3 [&::-webkit-details-marker]:hidden">
+        {text}
+        <span className="shrink-0 text-muted-foreground">{'{…}'}</span>
+      </summary>
+      <pre className="mb-2 mt-1 overflow-x-auto pl-36 text-muted-foreground">{JSON.stringify(line.data, null, 2)}</pre>
+    </details>
   )
 }

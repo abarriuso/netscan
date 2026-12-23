@@ -1,105 +1,66 @@
-import { useEffect, useState } from 'react'
-import { KeyRound } from 'lucide-react'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { cancelAuth, hasToken, onAuthRequired, onTokenDialogRequested, submitToken } from '@/lib/api'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
+import { Field, Input } from '@/components/ui/input'
 import { useI18n } from '@/i18n/context'
+import { cancelAuth, hasToken, onAuthRequired, onTokenDialogRequested, submitToken } from '@/lib/api'
 
-/** Global token entry dialog. Opens itself either when the API rejects a
- *  request with 401 (`onAuthRequired`) or when the user clicks the header's
- *  settings button (`onTokenDialogRequested`) to change a saved token. */
+/** Asks for the API token: on its own when the server rejects a request with a
+ *  401, or from the key button in the header to change the saved one. */
 export default function TokenDialog() {
   const { t } = useI18n()
-  const [open, setOpen] = useState(false)
-  const [required, setRequired] = useState(false)
+  const [reason, setReason] = useState<'required' | 'change' | null>(null)
   const [value, setValue] = useState('')
+  const required = reason === 'required'
 
   useEffect(() => {
-    const offRequired = onAuthRequired(() => {
-      setRequired(true)
+    const ask = (why: 'required' | 'change') => () => {
       setValue('')
-      setOpen(true)
-    })
-    const offManual = onTokenDialogRequested(() => {
-      setRequired(false)
-      setValue('')
-      setOpen(true)
-    })
-    return () => {
-      offRequired()
-      offManual()
+      setReason(why)
     }
+    const offs = [onAuthRequired(ask('required')), onTokenDialogRequested(ask('change'))]
+    return () => offs.forEach((off) => off())
   }, [])
 
-  const save = () => {
-    if (!value.trim()) return
+  const save = (e: FormEvent) => {
+    e.preventDefault()
     submitToken(value.trim())
-    setOpen(false)
+    setReason(null)
   }
-
   const dismiss = () => {
     if (required) cancelAuth()
-    setOpen(false)
+    setReason(null)
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : dismiss())}>
-      <DialogContent className="glass border-border bg-popover text-foreground shadow-2xl sm:max-w-md">
-        <DialogHeader>
-          <div className="flex items-center gap-2.5">
-            <div
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary"
-            >
-              <KeyRound className="h-4 w-4 text-primary-foreground" />
-            </div>
-            <DialogTitle>{t('apiToken')}</DialogTitle>
-          </div>
+    <Dialog open={reason !== null} onOpenChange={(open) => !open && dismiss()}>
+      <DialogContent>
+        <form onSubmit={save}>
+          <DialogTitle>{t('apiToken')}</DialogTitle>
           <DialogDescription>
-            {required ? (hasToken() ? t('tokenRejected') : t('tokenRequired')) : t('tokenChange')}{' '}
-            {t('tokenWhereBefore')} <code className="rounded bg-white/10 px-1 py-0.5 font-mono text-[11px]">/etc/netscan/netscan.env</code>{' '}
-            {t('tokenWhereInside')} <code className="rounded bg-white/10 px-1 py-0.5 font-mono text-[11px]">NETSCAN_API_TOKEN</code>).
+            {t(!required ? 'tokenChange' : hasToken() ? 'tokenRejected' : 'tokenRequired')} {t('tokenWhereBefore')} <code className="text-foreground">/etc/netscan/netscan.env</code>{' '}
+            {t('tokenWhereInside')} <code className="text-foreground">NETSCAN_API_TOKEN</code>).
           </DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="netscan-token" className="text-xs text-muted-foreground">
-            Token
-          </Label>
-          <Input
-            id="netscan-token"
-            type="password"
-            autoFocus
-            placeholder={hasToken() ? '••••••••••••••••' : t('tokenPlaceholder')}
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && save()}
-            className="border-white/[0.12] bg-white/[0.04] font-mono text-sm"
-          />
-        </div>
-
-        <DialogFooter>
-          <button
-            onClick={dismiss}
-            className="rounded-md px-4 py-2 text-[13px] font-medium first-letter:uppercase text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {required ? t('notNow') : t('cancel')}
-          </button>
-          <button
-            onClick={save}
-            disabled={!value.trim()}
-            className="rounded-md bg-primary px-4 py-2 text-[13px] first-letter:uppercase text-primary-foreground transition-[filter,transform] duration-150 hover:brightness-110 active:translate-x-0 disabled:opacity-50 disabled:hover:brightness-100"
-          >
-            {t('save')}
-          </button>
-        </DialogFooter>
+          <Field label="Token" className="mt-6">
+            <Input
+              type="password"
+              autoComplete="off"
+              autoFocus
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder={hasToken() ? '••••••••••••••••' : t('tokenPlaceholder')}
+              className="font-mono"
+            />
+          </Field>
+          <DialogFooter>
+            <Button look="quiet" onClick={dismiss}>
+              {t(required ? 'notNow' : 'cancel')}
+            </Button>
+            <Button look="primary" type="submit" disabled={!value.trim()}>
+              {t('save')}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   )

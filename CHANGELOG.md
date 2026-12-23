@@ -6,13 +6,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 ## [Unreleased]
 
 ### Cambiado — rediseño del dashboard
+- **Composición nueva**: cinco pestañas abren con una cifra enorme y una gráfica 3D
+  de lado a lado sobre negro: latencia en vivo, una columna por equipo, mapa de
+  la red, torres de riesgo y matriz de puertos. Al cambiar de pestaña los
+  bloques viajan de una gráfica a la siguiente.
+- **Texto siempre legible**: las etiquetas de las gráficas son HTML, se colocan
+  sin taparse y se alcanzan con el teclado. En el móvil y sin WebGL2, los mismos
+  datos salen en lista o en gráfica plana.
 - **Color con significado**: cian para lo que está vivo o activo, ámbar para lo
   que hay que mirar y rojo para los fallos; el resto, incluido "todo bien", en
-  blanco y grises. Los roles se distinguen por icono y nombre, también dentro
-  de los nodos del mapa.
-- **Menos cajas**: fuera insignias con borde, etiquetas monoespaciadas y brillos.
+  blanco y grises. Los roles se distinguen por icono y nombre.
+- **Menos cajas**: fuera tarjetas, insignias con borde, etiquetas
+  monoespaciadas y brillos.
+- **Español completo**: se traducen también las alertas, las pruebas de cada
+  factor de riesgo y los motivos de cada rol que escribe el backend.
+- **Un fallo no tira la página**: si una pestaña falla, el resto sigue
+  funcionando y se puede reintentar.
 - **Sin aviso falso**: al abrir la página ya no salta "Escaneo completado" por
   un escaneo anterior.
+- **Seis dependencias menos** en el frontend. El motor 3D es propio (WebGL2).
 - **Capturas nuevas**, generadas con `node docs/screenshots/_capture.mjs` sobre
   una red ficticia (`_demo_server.mjs`).
 
@@ -20,12 +32,6 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - **Logo y favicon nuevos**: una "N" dibujada como ruta de red (cuatro hosts
   unidos por enlaces, cian → magenta); en la cabecera, un anillo de ping late
   sobre el nodo superior derecho.
-- **Título**: el wordmark ASCII (figlet) se sustituye por "NETSCAN" en una
-  tipografía display (Unbounded 800) que se revela con un barrido de escáner,
-  repite un destello cada 9 s y lleva un lema traducido debajo. Todo CSS y
-  desactivado con `prefers-reduced-motion`.
-- **Paneles sin banda superior**: se elimina la línea cian sobre cada tarjeta
-  y sección (`.glass::before`).
 - **README (EN/ES)**: nueva sección "El dashboard, pestaña a pestaña" con la
   cabecera, las nueve pestañas, la terminal, el perfil de equipo y el
   tutorial, incluidos los límites reales (alcance de seguridad, cobertura de
@@ -35,10 +41,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - **Capturas en el README**: una por pestaña más la terminal y el perfil de
   equipo, en inglés y en español (`docs/screenshots/`). Salen de una
   instancia de demostración con un homelab ficticio, así que no exponen
-  ninguna red real; los paneles y las cifras los calcula el código de NetScan.
-- **Título sin rectángulo de fondo**: el brillo de "SCAN" usaba `filter` sobre
-  un texto con `background-clip: text`, y Chrome sombreaba la caja entera.
-  Ahora el brillo va en el contenedor.
+  ninguna red real.
 
 ### Corregido — estabilidad en ejecución (LXC / Linux)
 - **Uptime lento que crecía con el histórico**: con 30 días de datos el informe

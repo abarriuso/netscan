@@ -1,33 +1,20 @@
-import { useEffect, useState } from 'react'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { api } from '@/lib/api'
-import type { IntegrationKind, IntegrationSetting } from '@/types'
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog'
+import { Field, Input } from '@/components/ui/input'
 import { useI18n, type TextKey } from '@/i18n/context'
+import { api } from '@/lib/api'
+import { SERVICE_NAME } from '@/lib/integrations'
+import type { IntegrationKind, IntegrationSetting } from '@/types'
 
 interface FieldSpec {
   key: string
-  /** Product terms (Host, Token ID, API key, URL) stay as-is; the rest are translated. */
+  /** Product terms (Host, Token ID, API key, URL) stay as they are; the rest are translated. */
   label?: string
   labelKey?: TextKey
   type?: 'text' | 'password' | 'number' | 'checkbox'
   placeholder?: string
   default?: string | number | boolean
-}
-
-const KIND_LABELS: Record<Exclude<IntegrationKind, 'custom'>, string> = {
-  proxmox: 'Proxmox VE',
-  truenas: 'TrueNAS',
-  adguard: 'AdGuard Home',
-  pihole: 'Pi-hole',
 }
 
 const KINDS: IntegrationKind[] = ['proxmox', 'truenas', 'adguard', 'pihole', 'custom']
@@ -71,184 +58,127 @@ function defaultsFor(kind: IntegrationKind): FormValues {
   return values
 }
 
-export default function IntegrationFormDialog({
-  open,
-  onOpenChange,
-  editing,
-  onSaved,
-}: {
+interface Props {
   open: boolean
-  onOpenChange: (open: boolean) => void
-  /** Pass an existing DB-backed integration to edit it; omit to create a new one. */
+  /** The integration to change, or none to add one. Give each its own `key`. */
   editing?: IntegrationSetting | null
+  onClose: () => void
   onSaved: () => void
-}) {
+}
+
+/** Add an integration, or change one. */
+export default function IntegrationFormDialog({ open, onClose, ...form }: Props) {
+  return (
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent>
+        <Form onClose={onClose} {...form} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Mounted with the dialog, so it starts clean each time it opens. */
+function Form({ editing, onClose, onSaved }: Omit<Props, 'open'>) {
   const { t } = useI18n()
-  const kindLabel = (k: IntegrationKind) => (k === 'custom' ? t('kindCustomBookmark') : KIND_LABELS[k])
-  const labelOf = (f: FieldSpec) => (f.labelKey ? t(f.labelKey) : (f.label ?? f.key))
-  const [kind, setKind] = useState<IntegrationKind>('custom')
-  const [name, setName] = useState('')
-  const [values, setValues] = useState<FormValues>(defaultsFor('custom'))
-  const [logoFile, setLogoFile] = useState<File | null>(null)
+  const [kind, setKind] = useState<IntegrationKind>(editing?.kind ?? 'custom')
+  const [name, setName] = useState(editing?.name ?? '')
+  const [values, setValues] = useState<FormValues>({ ...defaultsFor(kind), ...editing?.config })
+  const [logo, setLogo] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!open) return
-    if (editing) {
-      setKind(editing.kind)
-      setName(editing.name)
-      setValues({ ...defaultsFor(editing.kind), ...editing.config })
-    } else {
-      setKind('custom')
-      setName('')
-      setValues(defaultsFor('custom'))
-    }
-    setLogoFile(null)
-    setError(null)
-  }, [open, editing])
+  const kindName = (k: IntegrationKind) => (k === 'custom' ? t('kindCustom') : SERVICE_NAME[k])
+  const change = (key: string, value: string | number | boolean) => setValues((v) => ({ ...v, [key]: value }))
 
-  const changeKind = (next: IntegrationKind) => {
-    setKind(next)
-    setValues(defaultsFor(next))
-  }
-
-  const save = async () => {
-    if (!name.trim()) {
-      setError(t('nameRequired'))
-      return
-    }
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!name.trim()) return setError(t('nameRequired'))
     setSaving(true)
     setError(null)
     try {
-      let id = editing?.id
-      if (editing?.id) {
-        await api.updateIntegration(editing.id, { name, config: values })
-      } else {
-        const created = await api.createIntegration(kind, name, values)
-        id = created.id
-      }
-      if (kind === 'custom' && logoFile && id) {
-        await api.uploadIntegrationLogo(id, logoFile)
-      }
+      const id = editing?.id ?? (await api.createIntegration(kind, name, values)).id
+      if (editing?.id !== undefined) await api.updateIntegration(editing.id, { name, config: values })
+      if (kind === 'custom' && logo && id !== undefined) await api.uploadIntegrationLogo(id, logo)
       onSaved()
-      onOpenChange(false)
+      onClose()
     } catch (err) {
       setError(err instanceof Error ? err.message : t('saveFailed'))
-    } finally {
       setSaving(false)
     }
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="glass max-h-[85vh] overflow-y-auto border-border bg-popover text-foreground shadow-2xl sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{editing ? t('editIntegration') : t('addIntegration')}</DialogTitle>
-          <DialogDescription>
-            {editing ? t('editDesc', kindLabel(editing.kind)) : t('addDesc')}
-          </DialogDescription>
-        </DialogHeader>
+    <form onSubmit={save}>
+      <DialogTitle>{t(editing ? 'editIntegration' : 'addIntegration')}</DialogTitle>
+      <DialogDescription>{editing ? t('editDesc', kindName(editing.kind)) : t('addDesc')}</DialogDescription>
 
-        <div className="space-y-4">
-          {!editing && (
-            <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">{t('type')}</Label>
-              <div className="grid grid-cols-2 gap-1.5">
-                {KINDS.map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => changeKind(k)}
-                    className={`rounded-md border px-3 py-2 text-left text-xs font-medium transition-colors ${
-                      kind === k
-                        ? 'border-primary/50 bg-primary/15 text-foreground'
-                        : 'border-white/10 bg-white/[0.03] text-muted-foreground hover:border-white/20'
-                    }`}
-                  >
-                    {kindLabel(k)}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="space-y-1.5">
-            <Label htmlFor="integration-name" className="text-xs text-muted-foreground">
-              {t('name')}
-            </Label>
-            <Input
-              id="integration-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t('namePlaceholder')}
-              className="border-white/[0.12] bg-white/[0.04]"
-            />
+      <div className="mt-6 space-y-5">
+        {!editing && (
+          <div role="radiogroup" aria-label={t('type')} className="flex flex-wrap gap-x-5">
+            {KINDS.map((k) => (
+              <button
+                key={k}
+                type="button"
+                role="radio"
+                aria-checked={kind === k}
+                onClick={() => {
+                  setKind(k)
+                  setValues(defaultsFor(k))
+                }}
+                className="word py-1.5 text-[0.8125rem]"
+              >
+                {kindName(k)}
+              </button>
+            ))}
           </div>
-
-          {KIND_FIELDS[kind].map((f) => (
-            <div key={f.key} className="space-y-1.5">
-              {f.type === 'checkbox' ? (
-                <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(values[f.key])}
-                    onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.checked }))}
-                    className="h-3.5 w-3.5 rounded border-white/20 bg-white/[0.04]"
-                  />
-                  {labelOf(f)}
-                </label>
-              ) : (
-                <>
-                  <Label className="text-xs text-muted-foreground">{labelOf(f)}</Label>
-                  <Input
-                    type={f.type ?? 'text'}
-                    placeholder={f.placeholder}
-                    value={String(values[f.key] ?? '')}
-                    onChange={(e) =>
-                      setValues((v) => ({
-                        ...v,
-                        [f.key]: f.type === 'number' ? Number(e.target.value) : e.target.value,
-                      }))
-                    }
-                    className="border-white/[0.12] bg-white/[0.04] tabular-nums text-sm"
-                  />
-                </>
-              )}
-            </div>
-          ))}
-
-          {kind === 'custom' && (
-            <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">{t('logoLabel')}</Label>
-              <input
-                type="file"
-                accept="image/png,image/svg+xml,image/jpeg,image/webp"
-                onChange={(e) => setLogoFile(e.target.files?.[0] ?? null)}
-                className="block w-full text-xs text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-foreground"
+        )}
+        <Field label={t('name')}>
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('namePlaceholder')} />
+        </Field>
+        {KIND_FIELDS[kind].map((f) => {
+          const label = f.labelKey ? t(f.labelKey) : f.label
+          return f.type === 'checkbox' ? (
+            <label key={f.key} className="flex min-h-6 items-center gap-3 text-[0.8125rem]">
+              <input type="checkbox" checked={Boolean(values[f.key])} onChange={(e) => change(f.key, e.target.checked)} className="h-4 w-4 accent-primary" />
+              {label}
+            </label>
+          ) : (
+            <Field key={f.key} label={label}>
+              <Input
+                type={f.type ?? 'text'}
+                autoComplete="off"
+                placeholder={f.placeholder}
+                value={String(values[f.key] ?? '')}
+                onChange={(e) => change(f.key, f.type === 'number' ? Number(e.target.value) : e.target.value)}
               />
-            </div>
-          )}
+            </Field>
+          )
+        })}
+        {kind === 'custom' && (
+          <Field label={t('logoLabel')}>
+            <input
+              type="file"
+              accept="image/png,image/svg+xml,image/jpeg,image/webp"
+              onChange={(e) => setLogo(e.target.files?.[0] ?? null)}
+              className="mt-2 block w-full text-xs text-muted-foreground file:mr-3 file:h-8 file:rounded-full file:border-0 file:bg-white/10 file:px-4 file:text-xs file:text-foreground"
+            />
+          </Field>
+        )}
+        {error && (
+          <p role="alert" className="text-[0.8125rem] text-destructive">
+            {error}
+          </p>
+        )}
+      </div>
 
-          {error && <p className="text-xs text-destructive">{error}</p>}
-        </div>
-
-        <DialogFooter>
-          <button
-            onClick={() => onOpenChange(false)}
-            className="rounded-md px-4 py-2 tabular-nums text-[12px] font-medium first-letter:uppercase text-muted-foreground transition-colors hover:text-foreground"
-          >
-            {t('cancel')}
-          </button>
-          <button
-            onClick={save}
-            disabled={saving}
-            className="rounded-md bg-primary px-4 py-2 tabular-nums text-[12px] first-letter:uppercase text-primary-foreground transition-[filter,transform] duration-150 hover:brightness-110 disabled:opacity-50"
-          >
-            {saving ? t('saving') : t('save')}
-          </button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <DialogFooter>
+        <Button look="quiet" onClick={onClose}>
+          {t('cancel')}
+        </Button>
+        <Button look="primary" type="submit" disabled={saving}>
+          {t(saving ? 'saving' : 'save')}
+        </Button>
+      </DialogFooter>
+    </form>
   )
 }

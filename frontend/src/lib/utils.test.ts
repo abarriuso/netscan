@@ -19,4 +19,9 @@ describe('cn', () => {
   it('supports conditional object syntax', () => {
     expect(cn('base', { active: true, hidden: false })).toBe('base active')
   })
+
+  it('keeps our own type sizes next to a colour', () => {
+    expect(cn('text-figure', 'text-warn')).toBe('text-figure text-warn')
+    expect(cn('text-figure', 'text-giant')).toBe('text-giant')
+  })
 })

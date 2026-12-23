@@ -1,42 +1,37 @@
-import {
-  CircleCheckIcon,
-  InfoIcon,
-  Loader2Icon,
-  OctagonXIcon,
-  TriangleAlertIcon,
-} from "lucide-react"
-import { Toaster as Sonner, type ToasterProps } from "sonner"
+import type { CSSProperties } from 'react'
+import { CircleCheck, Info, LoaderCircle, OctagonX, TriangleAlert } from 'lucide-react'
+import { Toaster as Sonner, type ToasterProps } from 'sonner'
 
-// The dashboard is dark-only, so the theme is fixed here instead of asking
-// next-themes (which was never set up with a provider). The theme tokens are
-// RGB triplets, hence the rgb() wrappers.
-const Toaster = ({ ...props }: ToasterProps) => (
-  <Sonner
-    theme="dark"
-    className="toaster group"
-    icons={{
-      success: <CircleCheckIcon className="size-4" />,
-      info: <InfoIcon className="size-4" />,
-      warning: <TriangleAlertIcon className="size-4" />,
-      error: <OctagonXIcon className="size-4" />,
-      loading: <Loader2Icon className="size-4 animate-spin" />,
-    }}
-    toastOptions={{
-      classNames: {
-        error: '[&_[data-icon]]:text-destructive',
-        warning: '[&_[data-icon]]:text-warn',
-      },
-    }}
-    style={
-      {
-        "--normal-bg": "rgb(var(--popover))",
-        "--normal-text": "rgb(var(--popover-foreground))",
-        "--normal-border": "rgb(var(--border))",
-        "--border-radius": "var(--radius)",
-      } as React.CSSProperties
-    }
-    {...props}
-  />
-)
+// The tokens are RGB triplets, hence the rgb() wrappers.
+const STYLE = {
+  '--normal-bg': 'rgb(var(--popover))',
+  '--normal-text': 'rgb(var(--popover-foreground))',
+  '--normal-border': 'rgb(var(--border))',
+  '--border-radius': 'var(--radius)',
+  fontFamily: 'inherit',
+} as CSSProperties
 
-export { Toaster }
+// Clear of the bar at the top, which on small screens has a second row of tabs.
+const OFFSET = { top: 'calc(var(--bar) + 1rem)' }
+const MOBILE_OFFSET = { top: 'calc(var(--bar) + 3rem)' }
+
+/** The notices that come and go in a corner. */
+export function Toaster(props: ToasterProps) {
+  return (
+    <Sonner
+      theme="dark"
+      icons={{
+        success: <CircleCheck className="size-4" />,
+        info: <Info className="size-4" />,
+        warning: <TriangleAlert className="size-4" />,
+        error: <OctagonX className="size-4" />,
+        loading: <LoaderCircle className="size-4 animate-spin" />,
+      }}
+      toastOptions={{ classNames: { error: '[&_[data-icon]]:text-destructive', warning: '[&_[data-icon]]:text-warn' } }}
+      style={STYLE}
+      offset={OFFSET}
+      mobileOffset={MOBILE_OFFSET}
+      {...props}
+    />
+  )
+}

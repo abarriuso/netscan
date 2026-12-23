@@ -3,12 +3,12 @@ import {
   api,
   hasToken,
   submitToken,
-  clearToken,
   cancelAuth,
   onAuthRequired,
   normalizeToken,
   invalidateCache,
   errorFromResponse,
+  NO_CONNECTION,
 } from './api'
 
 // ---- helpers -------------------------------------------------------------
@@ -42,6 +42,12 @@ function textResponse(status: number, statusText = ''): Response {
 }
 
 describe('api client', () => {
+  it('reports an unreachable backend the same way in every browser', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    await expect(api.overview()).rejects.toThrow(NO_CONNECTION)
+    vi.unstubAllGlobals()
+  })
+
   beforeEach(() => {
     localStorage.clear()
     invalidateCache()
@@ -62,12 +68,6 @@ describe('api client', () => {
       expect(hasToken()).toBe(true)
       expect(localStorage.getItem('netscan_token')).toBe('secret-123')
     })
-
-    it('clears a stored token', () => {
-      submitToken('secret-123')
-      clearToken()
-      expect(hasToken()).toBe(false)
-    })
   })
 
   describe('auth', () => {
@@ -78,7 +78,7 @@ describe('api client', () => {
     beforeEach(() => {
       // Reset the module's rejected/dismissed state left by other tests.
       submitToken('reset')
-      clearToken()
+      localStorage.clear()
       prompts = vi.fn<() => void>()
       off = onAuthRequired(prompts)
     })

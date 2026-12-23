@@ -1,55 +1,60 @@
-import { fmtAvailability, fmtMs } from '@/lib/format'
+import { useI18n } from '@/i18n/context'
+import { fmtAvailability, fmtMs, fmtPct, fmtSpan } from '@/lib/format'
 import type { UptimeSlot } from '@/types'
 
-function slotClass(pct: number | null): string {
-  if (pct == null) return 'bg-white/[0.05]'
-  if (pct >= 99.5) return 'bg-primary/45'
-  if (pct >= 95) return 'bg-warn/50'
-  if (pct >= 80) return 'bg-warn/85'
-  return 'bg-destructive/85'
-}
+/** Colour of a stretch of time by the share of probes answered in it. Only what
+ *  went wrong is coloured; the darkest is "NetScan was not running", never "down". */
+const SHADES = [
+  { from: 99.5, className: 'bg-white/30' },
+  { from: 95, className: 'bg-warn/50' },
+  { from: 80, className: 'bg-warn' },
+  { from: 0, className: 'bg-destructive' },
+]
+const shade = (pct: number | null) => (pct == null ? 'bg-white/[0.06]' : SHADES.find((s) => pct >= s.from)!.className)
 
-function fmtRange(startIso: string, slotS: number, locale?: string): string {
-  const start = new Date(startIso)
-  const end = new Date(start.getTime() + slotS * 1000)
-  const sameDay = start.toDateString() === new Date().toDateString()
-  const opt: Intl.DateTimeFormatOptions = sameDay
-    ? { hour: '2-digit', minute: '2-digit' }
-    : { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }
-  return `${start.toLocaleString(locale, opt)} – ${end.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`
-}
-
-/** Status-page style availability bars: one bar per time slot, coloured by
- *  the share of live probes answered in it (grey = NetScan was not running /
- *  no probe in that slot — "no data", never "down"). */
-export default function UptimeBar({
-  slots,
-  slotS,
-  height = 22,
-  locale,
-  noDataLabel = 'no data',
-}: {
-  slots: UptimeSlot[]
-  slotS: number
-  height?: number
-  locale?: string
-  noDataLabel?: string
-}) {
+/** Availability over time, one bar per slot. */
+export default function UptimeBar({ slots, slotS, className = 'h-5' }: { slots: UptimeSlot[]; slotS: number; className?: string }) {
+  const { t } = useI18n()
   return (
-    <div className="flex w-full items-stretch gap-[2px]" style={{ height }} role="img" aria-label="availability timeline">
+    <div className={`flex w-full gap-[2px] ${className}`} role="img" aria-label={t('uptimeAria')}>
       {slots.map((s) => (
-        <div
+        <span
           key={s.start}
-          className={`min-w-[2px] flex-1 rounded-[1px] ${slotClass(s.availability_pct)} transition-[filter] hover:brightness-150`}
-          title={
-            `${fmtRange(s.start, slotS, locale)}\n` +
-            (s.availability_pct == null
-              ? noDataLabel
-              : `${fmtAvailability(s.availability_pct)} · ${s.probes} probes\n` +
-                `RTT avg ${fmtMs(s.rtt_avg_ms)} · min ${fmtMs(s.rtt_min_ms)} · max ${fmtMs(s.rtt_max_ms)}`)
-          }
+          className={`flex-1 ${shade(s.availability_pct)} transition-[filter] hover:brightness-150`}
+          title={[
+            fmtSpan(s.start, slotS),
+            ...(s.availability_pct == null
+              ? [t('uptimeNoData')]
+              : [t('uptimeProbes', fmtAvailability(s.availability_pct), s.probes), t('uptimeRtt', fmtMs(s.rtt_avg_ms), fmtMs(s.rtt_min_ms), fmtMs(s.rtt_max_ms))]),
+          ].join('\n')}
         />
       ))}
     </div>
+  )
+}
+
+const LEGEND: readonly [number, () => string][] = [
+  [99.5, () => `≥ ${fmtPct(99.5)}`],
+  [95, () => `≥ ${fmtPct(95, 0)}`],
+  [80, () => `≥ ${fmtPct(80, 0)}`],
+  [0, () => `< ${fmtPct(80, 0)}`],
+]
+
+/** What the shades mean. */
+export function UptimeLegend() {
+  const { t } = useI18n()
+  return (
+    <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted-foreground xl:flex-col">
+      {LEGEND.map(([pct, label]) => (
+        <li key={pct} className="flex items-center gap-2.5">
+          <i className={`h-3 w-[3px] ${shade(pct)}`} />
+          {label()}
+        </li>
+      ))}
+      <li className="flex items-center gap-2.5">
+        <i className={`h-3 w-[3px] ${shade(null)}`} />
+        {t('uptimeNoData')}
+      </li>
+    </ul>
   )
 }

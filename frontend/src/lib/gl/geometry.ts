@@ -1,138 +1,166 @@
-// CPU-side geometry for the 3D charts. Scenes describe themselves with boxes,
-// ribbons and lines each frame they change; the renderer uploads the arrays.
-// The scenes are small (a few hundred devices or samples at most), so building
-// the whole thing again is cheaper than keeping it clever.
-import type { Vec3 } from './math'
+// CPU-side geometry for the 3D charts: blocks, curtains, pools of light and
+// strokes, appended to flat arrays that the renderer uploads. The charts are
+// small (a few hundred devices or samples), so rebuilding everything when
+// something moves is cheaper than keeping it clever.
+import { sub, type Vec3 } from './math'
+import type { Pose } from './cast'
 
 /** RGB in 0..1 plus alpha. */
 export type RGBA = [number, number, number, number]
 
-// Triangle vertex: position(3) normal(3) color(4) glow(1)
-export const TRI_STRIDE = 11
-// Line vertex: position(3) color(4)
-export const LINE_STRIDE = 7
+/** position(3) normal(3) color(4) glow(1) */
+export const TRI_LAYOUT = { aPos: 3, aNrm: 3, aCol: 4, aGlow: 1 }
+/** position(3) direction(3) color(4) side,width(2) along,speed,phase(3) */
+export const STROKE_LAYOUT = { aPos: 3, aDir: 3, aCol: 4, aSide: 2, aFlow: 3 }
 
-class Grow {
-  data = new Float32Array(4096)
+class Floats {
+  private data = new Float32Array(8192)
   length = 0
+
   push(...v: number[]) {
     if (this.length + v.length > this.data.length) {
-      const next = new Float32Array(Math.max(this.data.length * 2, this.length + v.length))
-      next.set(this.data.subarray(0, this.length))
+      const next = new Float32Array(this.data.length * 2)
+      next.set(this.data)
       this.data = next
     }
-    for (let i = 0; i < v.length; i++) this.data[this.length++] = v[i]
+    this.data.set(v, this.length)
+    this.length += v.length
   }
+
   view() {
     return this.data.subarray(0, this.length)
   }
 }
 
-export class Geometry {
-  /** Opaque surfaces, drawn first with depth writes. */
-  solid = new Grow()
-  /** Translucent surfaces (curtains, reflections), drawn after, no depth writes. */
-  glass = new Grow()
-  lines = new Grow()
+interface StrokeOptions {
+  /** Pixels, whatever the distance. */
+  width?: number
+  /** Opacity at each point, over the colour's own. */
+  alphas?: readonly number[]
+  /** Trips per second of a pulse of light along the stroke; 0 = none. */
+  speed?: number
+  /** Where the pulse starts, 0..1. */
+  phase?: number
+}
 
-  /** A quad a-b-c-d (counter-clockwise seen from the front). */
-  quad(a: Vec3, b: Vec3, c: Vec3, d: Vec3, n: Vec3, col: RGBA, opts: { glass?: boolean; glow?: number; colB?: RGBA } = {}) {
-    const buf = opts.glass ? this.glass : this.solid
-    const g = opts.glow ?? 0
-    const cb = opts.colB ?? col
-    // a,b carry col; c,d carry colB: lets a face fade from top to bottom.
-    const v = (p: Vec3, c: RGBA) => buf.push(p[0], p[1], p[2], n[0], n[1], n[2], c[0], c[1], c[2], c[3], g)
+export class Geometry {
+  /** Opaque surfaces: they hide what is behind them. */
+  readonly solid = new Floats()
+  /** Translucent surfaces, drawn over the rest. */
+  readonly glass = new Floats()
+  readonly strokes = new Floats()
+  /** Some stroke carries a moving pulse, so the scene has to keep drawing. */
+  flowing = false
+
+  reset() {
+    this.solid.length = this.glass.length = this.strokes.length = 0
+    this.flowing = false
+  }
+
+  /** A quad a-b-c-d; a and b take `col`, c and d `colB`, so a face can fade downwards. */
+  quad([a, b, c, d]: [Vec3, Vec3, Vec3, Vec3], n: Vec3, col: RGBA, { glass = false, glow = 0, colB = col } = {}) {
+    const target = glass ? this.glass : this.solid
+    const v = (p: Vec3, k: RGBA) => target.push(...p, ...n, ...k, glow)
     v(a, col)
     v(b, col)
-    v(c, cb)
+    v(c, colB)
     v(a, col)
-    v(c, cb)
-    v(d, cb)
+    v(c, colB)
+    v(d, colB)
   }
 
-  /**
-   * A column standing on y=0, centred on (x, z). The top face is `top`, the
-   * sides fade from `side` at the top to `base` at the floor; `glow` makes the
-   * cap self-lit.
-   */
-  column(x: number, z: number, w: number, d: number, h: number, side: RGBA, top: RGBA, base: RGBA, glow = 0, glass = false, y0 = 0) {
-    if (h <= 0.0001) h = 0.0001
-    const b0 = y0
-    h += y0
-    const x0 = x - w / 2
-    const x1 = x + w / 2
-    const z0 = z - d / 2
-    const z1 = z + d / 2
-    const o = { glass }
-    // top
-    this.quad([x0, h, z1], [x1, h, z1], [x1, h, z0], [x0, h, z0], [0, 1, 0], top, { ...o, glow })
-    // front (+z), back, right, left: top edge `side`, bottom edge `base`
-    this.quad([x1, h, z1], [x0, h, z1], [x0, b0, z1], [x1, b0, z1], [0, 0, 1], side, { ...o, colB: base })
-    this.quad([x0, h, z0], [x1, h, z0], [x1, b0, z0], [x0, b0, z0], [0, 0, -1], side, { ...o, colB: base })
-    this.quad([x1, h, z0], [x1, h, z1], [x1, b0, z1], [x1, b0, z0], [1, 0, 0], side, { ...o, colB: base })
-    this.quad([x0, h, z1], [x0, h, z0], [x0, b0, z0], [x0, b0, z1], [-1, 0, 0], side, { ...o, colB: base })
+  /** A block: a lit cap over dark sides that sink into the floor, and its pool of light. */
+  block(p: Pose, bright = 1) {
+    const h = Math.max(p.h, 0.001)
+    const [x0, x1] = [p.x - p.w / 2, p.x + p.w / 2]
+    const [y0, y1] = [p.y, p.y + h]
+    const [z0, z1] = [p.z - p.d / 2, p.z + p.d / 2]
+    const glass = p.alpha < 0.995
+    const shade = (k: number): RGBA => [p.r * k * bright, p.g * k * bright, p.b * k * bright, p.alpha]
+    const side = { glass, colB: shade(0.05) }
+    const wall = shade(0.16 + 0.3 * p.glow)
+    this.quad([[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], [0, 1, 0], shade(0.35 + 0.65 * p.glow), { glass, glow: p.glow })
+    this.quad([[x1, y1, z1], [x0, y1, z1], [x0, y0, z1], [x1, y0, z1]], [0, 0, 1], wall, side)
+    this.quad([[x0, y1, z0], [x1, y1, z0], [x1, y0, z0], [x0, y0, z0]], [0, 0, -1], wall, side)
+    this.quad([[x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [x1, y0, z0]], [1, 0, 0], wall, side)
+    this.quad([[x0, y1, z1], [x0, y1, z0], [x0, y0, z0], [x0, y0, z1]], [-1, 0, 0], wall, side)
+    if (p.y < 0.01 && p.glow > 0) this.pool(p.x, p.z, p.w * 1.5 + Math.min(h, 4) * 0.12, [p.r, p.g, p.b, 0.2 * p.glow * p.alpha * bright * Math.min(1, h * 4)])
   }
 
-  /**
-   * A curtain hanging from a polyline down to y=0, in the plane z: the filled
-   * area under a time series. `top`/`bottom` colors make it fade to the floor.
-   * Points with a null y break the curtain.
-   */
-  curtain(xs: number[], ys: (number | null)[], z: number, top: RGBA, bottom: RGBA, glow = 0) {
+  /** A soft pool of light on the floor, fading to nothing at radius r. */
+  pool(x: number, z: number, r: number, col: RGBA) {
+    const segments = 24
+    const y = 0.003
+    const rim = (i: number): Vec3 => {
+      const a = (i / segments) * Math.PI * 2
+      return [x + Math.cos(a) * r, y, z + Math.sin(a) * r]
+    }
+    const colB: RGBA = [col[0], col[1], col[2], 0]
+    for (let i = 0; i < segments; i++) this.quad([[x, y, z], [x, y, z], rim(i + 1), rim(i)], [0, 1, 0], col, { glass: true, glow: 1, colB })
+  }
+
+  /** The filled area under a line, in the plane z. A null breaks it. */
+  curtain(xs: readonly number[], ys: readonly (number | null)[], z: number, top: RGBA, bottom: RGBA) {
     for (let i = 0; i < xs.length - 1; i++) {
-      const y0 = ys[i]
-      const y1 = ys[i + 1]
-      if (y0 == null || y1 == null) continue
-      this.quad([xs[i], y0, z], [xs[i + 1], y1, z], [xs[i + 1], 0, z], [xs[i], 0, z], [0, 0, 1], top, {
-        glass: true,
-        glow,
-        colB: bottom,
-      })
+      const [a, b] = [ys[i], ys[i + 1]]
+      if (a == null || b == null) continue
+      this.quad([[xs[i], a, z], [xs[i + 1], b, z], [xs[i + 1], 0, z], [xs[i], 0, z]], [0, 0, 1], top, { glass: true, glow: 1, colB: bottom })
     }
   }
 
-  /** A flat band lying along a polyline at depth z: a thick, readable line seen from above. */
-  band(xs: number[], ys: (number | null)[], z: number, depth: number, col: RGBA, glow = 1) {
-    for (let i = 0; i < xs.length - 1; i++) {
-      const y0 = ys[i]
-      const y1 = ys[i + 1]
-      if (y0 == null || y1 == null) continue
-      this.quad(
-        [xs[i], y0, z + depth / 2],
-        [xs[i + 1], y1, z + depth / 2],
-        [xs[i + 1], y1, z - depth / 2],
-        [xs[i], y0, z - depth / 2],
-        [0, 1, 0],
-        col,
-        { glass: true, glow },
-      )
+  /** A line through some points, a fixed number of pixels wide. */
+  stroke(points: readonly Vec3[], col: RGBA, { width = 1, alphas, speed = 0, phase = 0 }: StrokeOptions = {}) {
+    if (speed > 0) this.flowing = true
+    const lengths = points.slice(1).map((p, i) => Math.hypot(...sub(p, points[i])))
+    const total = lengths.reduce((a, b) => a + b, 0) || 1
+    let walked = 0
+    for (let i = 0; i < points.length - 1; i++) {
+      const [a, b] = [points[i], points[i + 1]]
+      const step = sub(b, a).map((d) => d * 0.01) as Vec3
+      const v = (p: Vec3, end: 0 | 1, side: 1 | -1) =>
+        this.strokes.push(...p, ...step, col[0], col[1], col[2], col[3] * (alphas?.[i + end] ?? 1), side, width, (walked + end * lengths[i]) / total, speed, phase)
+      v(a, 0, 1)
+      v(a, 0, -1)
+      v(b, 1, -1)
+      v(a, 0, 1)
+      v(b, 1, -1)
+      v(b, 1, 1)
+      walked += lengths[i]
     }
   }
 
-  /** A soft pool of light on the floor: `col` at the centre fading to nothing at radius r. */
-  pool(x: number, z: number, r: number, col: RGBA, y = 0.003) {
-    const n = 24
-    const edge: RGBA = [col[0], col[1], col[2], 0]
-    for (let i = 0; i < n; i++) {
-      const a0 = (i / n) * Math.PI * 2
-      const a1 = ((i + 1) / n) * Math.PI * 2
-      const p = (a: number): Vec3 => [x + Math.cos(a) * r, y, z + Math.sin(a) * r]
-      const c: Vec3 = [x, y, z]
-      // a degenerate quad (c, c, p1, p0) gives the fan triangle with the fade
-      this.quad(c, c, p(a1), p(a0), [0, 1, 0], col, { glass: true, glow: 1, colB: edge })
+  /** The line along a series, in the plane z. A null breaks it. */
+  trace(xs: readonly number[], ys: readonly (number | null)[], z: number, col: RGBA, width = 2) {
+    let run: Vec3[] = []
+    const flush = () => {
+      if (run.length > 1) this.stroke(run, col, { width })
+      run = []
     }
+    ys.forEach((y, i) => (y == null ? flush() : run.push([xs[i], y, z])))
+    flush()
   }
 
-  line(a: Vec3, b: Vec3, col: RGBA, colB: RGBA = col) {
-    this.lines.push(a[0], a[1], a[2], col[0], col[1], col[2], col[3], b[0], b[1], b[2], colB[0], colB[1], colB[2], colB[3])
+  /** A hairline that dissolves at both ends instead of stopping dead. */
+  hairline(a: Vec3, b: Vec3, col: RGBA, fade = 0.12) {
+    const at = (t: number): Vec3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+    this.stroke([a, at(fade), at(1 - fade), b], col, { alphas: [0, 1, 1, 0] })
   }
 
-  polyline(xs: number[], ys: (number | null)[], z: number, col: RGBA) {
-    for (let i = 0; i < xs.length - 1; i++) {
-      const y0 = ys[i]
-      const y1 = ys[i + 1]
-      if (y0 == null || y1 == null) continue
-      this.line([xs[i], y0, z], [xs[i + 1], y1, z], col)
-    }
+  /** A circle around the centre of the floor, `wider` than deep; `dashed` draws every other piece. */
+  ring(r: number, col: RGBA, { dashed = false, width = 1, wider = 1 } = {}) {
+    const points = circle(0, 0, r, 120).map(([x, y, z]): Vec3 => [x * wider, y, z])
+    if (!dashed) return this.stroke(points, col, { width })
+    for (let i = 0; i < points.length - 1; i += 2) this.stroke([points[i], points[i + 1]], col, { width })
+  }
+
+  /** A small ring on the floor around something that needs attention. */
+  halo(x: number, z: number, r: number, col: RGBA) {
+    this.stroke(circle(x, z, r, 32), col, { width: 2 })
   }
 }
+
+const circle = (x: number, z: number, r: number, segments: number): Vec3[] =>
+  Array.from({ length: segments + 1 }, (_, i) => {
+    const a = (i / segments) * Math.PI * 2
+    return [x + Math.cos(a) * r, 0.002, z + Math.sin(a) * r]
+  })

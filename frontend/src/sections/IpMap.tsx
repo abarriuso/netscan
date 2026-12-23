@@ -1,68 +1,69 @@
-import { GlassPanel, Meter } from '@/components/metrics'
+import Section from '@/components/Section'
+import { Meter } from '@/components/metrics'
 import { usePoll } from '@/hooks/useNetscan'
+import { useI18n } from '@/i18n/context'
 import { api } from '@/lib/api'
 import { openDeviceDetail } from '@/lib/deviceDetail'
-import { fmtDateTime } from '@/lib/format'
+import { fmtDateTime, fmtNum, fmtPct } from '@/lib/format'
 import type { IpState } from '@/types'
 import PanelError from './PanelError'
-import { useI18n } from '@/i18n/context'
 
 const CELL: Record<IpState, string> = {
-  network: 'bg-white/[0.04] text-muted-foreground/40',
-  broadcast: 'bg-white/[0.04] text-muted-foreground/40',
+  network: 'text-muted-foreground',
+  broadcast: 'text-muted-foreground',
   gateway: 'bg-foreground text-background',
-  self: 'bg-foreground/60 text-background',
-  online: 'bg-primary/60 text-primary-foreground',
-  offline: 'bg-white/[0.16] text-foreground/80',
-  free: 'bg-white/[0.03] text-muted-foreground/45 hover:bg-white/[0.08]',
+  self: 'bg-foreground/70 text-background',
+  online: 'bg-primary text-primary-foreground',
+  offline: 'bg-white/20 text-foreground',
+  free: 'text-muted-foreground',
 }
+const LEGEND: readonly IpState[] = ['gateway', 'self', 'online', 'offline', 'free']
 
-/** IPAM view of the subnet: every address, used/free, with the device
- *  behind it — what to pick for a new static IP, how full the range is. */
+const subnet = () => api.ipMap()
+
+/** Every address of the subnet: which are taken, by whom, and which one to give the next device. */
 export default function IpMap() {
-  const { t, locale } = useI18n()
-  const { data, error, refresh } = usePoll(() => api.ipMap(), 30000)
-  const cols = data && data.size > 256 ? 32 : 16
-
+  const { t } = useI18n()
+  const { data, error, refresh } = usePoll(subnet, 30_000)
   return (
-    <GlassPanel
+    <Section
       title={t('ipmapTitle')}
-      meta={data ? t('ipmapMeta', data.network, data.used, data.usable) : undefined}
+      hint={t('ipmapHint')}
+      aside={
+        data && (
+          <>
+            <Meter percent={data.utilization_pct} label={data.network} value={fmtPct(data.utilization_pct)} />
+            <p className="text-xs text-muted-foreground">{t('ipmapUsed', fmtNum(data.used), fmtNum(data.usable))}</p>
+            <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-muted-foreground xl:flex-col">
+              {LEGEND.map((s) => (
+                <li key={s} className="flex items-center gap-2.5">
+                  <i className={`h-3 w-3 ${s === 'free' ? 'ring-1 ring-inset ring-white/20' : CELL[s]}`} />
+                  {t('ipState', s)}
+                  <span className="tabular-nums text-foreground">{data.counts[s] ?? 0}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )
+      }
     >
       <PanelError error={error} onRetry={refresh} />
-      {data && (
-        <>
-          <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 tabular-nums text-[11px]">
-            <div className="w-64">
-              <Meter percent={data.utilization_pct} label={t('ipmapUtil')} value={`${data.utilization_pct.toFixed(1)} %`} />
-            </div>
-            {(['gateway', 'self', 'online', 'offline', 'free'] as IpState[]).map((s) => (
-              <span key={s} className="flex items-center gap-1.5">
-                <span className={`inline-block h-3 w-3 ${CELL[s].split(' ')[0]}`} />
-                {t('ipState', s)} <span className="text-muted-foreground">{data.counts[s] ?? 0}</span>
-              </span>
-            ))}
-          </div>
-          <div className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-            {data.cells.map((c) => {
-              const octet = c.ip.split('.').pop()
-              const clickable = !!c.mac
-              return (
-                <button
-                  key={c.ip}
-                  type="button"
-                  disabled={!clickable}
-                  onClick={() => clickable && openDeviceDetail(c.mac)}
-                  title={`${c.ip} · ${t('ipState', c.state)}${c.name ? ` · ${c.name}` : ''}${c.mac ? ` · ${c.mac}` : ''}${c.last_seen ? ` · ${t('ipmapLastSeen', fmtDateTime(c.last_seen, locale))}` : ''}`}
-                  className={`flex aspect-square items-center justify-center text-[9.5px] font-semibold tabular-nums transition-[filter] ${CELL[c.state]} ${clickable ? 'cursor-pointer hover:brightness-125' : 'cursor-default'}`}
-                >
-                  {octet}
-                </button>
-              )
-            })}
-          </div>
-        </>
-      )}
-    </GlassPanel>
+      <div className="grid grid-cols-10 gap-px sm:grid-cols-16 lg:grid-cols-32">
+        {data?.cells.map((c) => {
+          const title = [c.ip, t('ipState', c.state), c.name, c.mac, c.last_seen && t('ipmapLastSeen', fmtDateTime(c.last_seen))].filter(Boolean).join(' · ')
+          const look = `grid aspect-square place-items-center text-[0.6875rem] tabular-nums ${CELL[c.state]}`
+          const last = c.ip.slice(c.ip.lastIndexOf('.') + 1)
+          return c.mac ? (
+            <button key={c.ip} title={title} aria-label={title} onClick={() => openDeviceDetail(c.mac)} className={`${look} font-medium transition-[filter] hover:brightness-125`}>
+              {last}
+            </button>
+          ) : (
+            <span key={c.ip} title={title} className={look}>
+              {last}
+            </span>
+          )
+        })}
+      </div>
+    </Section>
   )
 }

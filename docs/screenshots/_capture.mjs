@@ -16,19 +16,21 @@ if (!BROWSER) throw new Error('no Edge/Chrome found: set BROWSER')
 
 const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms))
 const click = (sel, i = 0) => `document.querySelectorAll(${JSON.stringify(sel)})[${i}].click()`
-// Tools tab: HTTP timing, TLS inspector and DNS lookup are cards 3 to 5.
-const RUN_TOOLS = `for (const i of [2, 3, 4]) document.querySelectorAll('[role=tabpanel][data-state=active] form button, [role=tabpanel][data-state=active] button[type=submit]')[i]?.click()`
+// Tools: run the first three, ping, traceroute and HTTP timing.
+const RUN_TOOLS = `for (const form of [...document.querySelectorAll('main form')].slice(0, 3)) form.requestSubmit()`
+// The 3D charts are as tall as the window, and these windows are taller than a screen.
+const STAGE = `document.head.append(Object.assign(document.createElement('style'), { textContent: '.stage { min-height: 47rem }' }))`
 // name: [tab, viewport height, script to run first, element to crop to]
 const SHOTS = {
   dashboard: ['resumen', 900],
-  live: ['live', 1480],
-  devices: ['dispositivos', 900],
-  map: ['mapa', 1250],
-  security: ['seguridad', 1200],
-  analytics: ['analitica', 1250],
-  tools: ['herramientas', 1000, RUN_TOOLS],
-  integrations: ['integraciones', 1100],
-  system: ['sistema', 520],
+  live: ['live', 1400],
+  devices: ['dispositivos', 1200],
+  map: ['mapa', 1320],
+  security: ['seguridad', 1400],
+  analytics: ['analitica', 1560],
+  tools: ['herramientas', 1560, RUN_TOOLS],
+  integrations: ['integraciones', 1520],
+  system: ['sistema', 1280],
   terminal: ['resumen', 900, click('[data-tour=terminal] button'), '[data-tour=terminal]'],
   'device-profile': ['dispositivos', 900, 'OPEN_PROFILE', '[role=dialog]'],
 }
@@ -60,6 +62,8 @@ async function shoot(lang, names, port) {
   }
   await cdp('Page.enable')
   await cdp('Runtime.enable')
+  // Both tabs behave as the one in front, or the charts would wait to be seen.
+  await cdp('Emulation.setFocusEmulationEnabled', { enabled: true })
   // Still frames: no entrance animations, no scroll-driven fades.
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
   for (const name of names) {
@@ -67,7 +71,9 @@ async function shoot(lang, names, port) {
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height, deviceScaleFactor: 2, mobile: false })
     const setup = await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.clear();for (const [k, v] of Object.entries({ netscan_lang: '${lang}', netscan_tour_v1: 'done', netscan_tab: '${tab}' })) localStorage.setItem(k, v)` })
     await cdp('Page.navigate', { url: `${base(lang)}/?${name}` })
-    await sleep(2500)
+    await sleep(1000)
+    await run(STAGE)
+    await sleep(1500)
     await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: setup.identifier })
     if (script === 'OPEN_PROFILE') {
       await run(`[...document.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith('docker-01')).click()`)

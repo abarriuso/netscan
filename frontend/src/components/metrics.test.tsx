@@ -1,83 +1,55 @@
-import { describe, it, expect } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { AnimatedNumber, GlassPanel, Meter, QualityBadge, Sparkbar } from './metrics'
+import { Bar, Figure, Meter, Quality, Quantity } from './metrics'
 
-describe('GlassPanel', () => {
-  it('renders its title and children', () => {
-    render(
-      <GlassPanel title="Dispositivos">
-        <p>contenido</p>
-      </GlassPanel>,
-    )
-    expect(screen.getByRole('heading', { name: /Dispositivos/ })).toBeInTheDocument()
-    expect(screen.getByText('contenido')).toBeInTheDocument()
-  })
-
-  it('shows the meta text when provided', () => {
-    render(
-      <GlassPanel title="Alertas" meta="3 recientes">
-        <div />
-      </GlassPanel>,
-    )
-    expect(screen.getByText('3 recientes')).toBeInTheDocument()
-  })
-
-  it('prefers `right` over `meta` when both are given', () => {
-    render(
-      <GlassPanel title="X" meta="meta-text" right={<button>añadir</button>}>
-        <div />
-      </GlassPanel>,
-    )
-    expect(screen.getByRole('button', { name: 'añadir' })).toBeInTheDocument()
-    expect(screen.queryByText('meta-text')).not.toBeInTheDocument()
+describe('Quantity', () => {
+  it('keeps the whole text readable for screen readers while its digits roll', () => {
+    const { container } = render(<Quantity rolling>29 / 31</Quantity>)
+    expect(container.textContent).toContain('29 / 31')
   })
 })
 
-describe('QualityBadge', () => {
-  it('renders an em dash for a null score', () => {
-    render(<QualityBadge score={null} />)
+describe('Figure', () => {
+  it('names its value', () => {
+    render(
+      <dl>
+        <Figure label="Latency" value="3.7 ms" sub="p95 12 ms" />
+      </dl>,
+    )
+    expect(screen.getByText('Latency').tagName).toBe('DT')
+    expect(screen.getByText('p95 12 ms')).toBeInTheDocument()
+  })
+})
+
+describe('Quality', () => {
+  it('tells a missing score from a zero', () => {
+    const { rerender } = render(<Quality score={null} />)
     expect(screen.getByText('—')).toBeInTheDocument()
-  })
-
-  it('renders the numeric score when present', () => {
-    render(<QualityBadge score={92} />)
-    expect(screen.getByText('92')).toBeInTheDocument()
-  })
-
-  it('renders a zero score (not treated as missing)', () => {
-    render(<QualityBadge score={0} />)
+    rerender(<Quality score={0} />)
     expect(screen.getByText('0')).toBeInTheDocument()
   })
 })
 
 describe('Meter', () => {
-  it('renders label and value text', () => {
+  it('shows its label and value', () => {
     render(<Meter percent={40} label="CPU" value="40%" />)
     expect(screen.getByText('CPU')).toBeInTheDocument()
     expect(screen.getByText('40%')).toBeInTheDocument()
   })
 
-  it('renders without a label row when none is given', () => {
-    const { container } = render(<Meter percent={10} />)
-    // The bar track is always present.
-    expect(container.querySelector('.rounded-full')).toBeTruthy()
+  it.each([
+    [60, 'bg-primary'],
+    [80, 'bg-warn'],
+    [95, 'bg-destructive'],
+  ])('at %i%% it is %s', (percent, colour) => {
+    const { container } = render(<Meter percent={percent} />)
+    expect(container.querySelector(`.${colour}`)).toHaveStyle({ width: `${percent}%` })
   })
 })
 
-describe('Sparkbar', () => {
-  it('renders one bar per value, including nulls as gaps', () => {
-    const { container } = render(<Sparkbar values={[1, 2, null, 4]} />)
-    // Outer flex wrapper contains one child <div> per value.
-    const wrapper = container.firstElementChild!
-    expect(wrapper.children).toHaveLength(4)
-  })
-})
-
-describe('AnimatedNumber', () => {
-  it('renders prefix, value and suffix', () => {
-    render(<AnimatedNumber value={5} prefix="~" suffix=" ms" />)
-    // Initial render shows the value immediately (0-delta animation).
-    expect(screen.getByText(/~/)).toBeInTheDocument()
-    expect(screen.getByText(/ms/)).toBeInTheDocument()
+describe('Bar', () => {
+  it('fills the share it is given', () => {
+    const { container } = render(<Bar percent={25} className="bg-warn" />)
+    expect(container.querySelector('.bg-warn')).toHaveStyle({ width: '25%' })
   })
 })

@@ -21,40 +21,40 @@ const r = (v, d = 2) => (v == null ? null : +v.toFixed(d))
 
 const PVE = 'Proxmox Server Solutions GmbH'
 const SERVICE = { 22: 'SSH', 53: 'DNS', 80: 'HTTP', 111: 'RPC', 135: 'RPC', 139: 'NetBIOS', 443: 'HTTPS', 445: 'SMB', 554: 'RTSP', 631: 'IPP', 1400: 'Sonos', 1883: 'MQTT', 2049: 'NFS', 2375: 'Docker', 3389: 'RDP', 5432: 'PostgreSQL', 8006: 'Proxmox', 8008: 'HTTP', 8009: 'Cast', 8080: 'HTTP', 8096: 'Jellyfin', 8123: 'Home Assistant', 8443: 'HTTPS', 9000: 'Portainer', 9090: 'Prometheus', 9100: 'JetDirect' }
-// name, last octet, mac, vendor, role, latency (null = offline), quality, risk, ports, trusted
+// name, last octet, mac, vendor, role, latency (null = offline), quality, ports, trusted
 const D = [
-  ['gateway', 1, '24:5a:4c:1a:2b:01', 'Ubiquiti Inc', 'gateway', 0.42, 100, 3, [22, 53, 80, 443]],
-  ['switch-rack', 2, '24:5a:4c:1a:2b:02', 'Ubiquiti Inc', 'network', 0.88, 100, 3, [22]],
-  ['unifi-ap-living', 3, '24:5a:4c:1a:2b:03', 'Ubiquiti Inc', 'network', 1.1, 99, 3, [22]],
-  ['netscan', 5, 'bc:24:11:7a:11:05', PVE, 'netscan', 0.05, 100, 0, [22, 8600]],
-  ['pve-01', 10, 'a8:a1:59:3c:10:10', 'ASRock Incorporation', 'hypervisor', 0.31, 100, 8, [22, 111, 8006]],
-  ['pve-02', 11, 'a8:a1:59:3c:10:11', 'ASRock Incorporation', 'hypervisor', 0.33, 100, 8, [22, 111, 8006]],
-  ['truenas', 20, 'ac:1f:6b:2d:77:20', 'Super Micro Computer, Inc.', 'nas', 0.38, 100, 18, [22, 80, 111, 443, 445, 2049]],
-  ['homeassistant', 30, 'bc:24:11:7a:11:30', PVE, 'iot', 0.7, 100, 15, [1883, 8123]],
-  ['adguard', 31, 'bc:24:11:7a:11:31', PVE, 'server', 0.35, 100, 0, [53, 80, 443]],
-  ['pihole', 32, 'bc:24:11:7a:11:32', PVE, 'server', 0.41, 100, 8, [53, 80]],
-  ['nginx-proxy', 33, 'bc:24:11:7a:11:33', PVE, 'server', 0.44, 100, 0, [80, 443]],
-  ['jellyfin', 34, 'bc:24:11:7a:11:34', PVE, 'media', 0.62, 100, 0, [8096]],
-  ['grafana', 35, 'bc:24:11:7a:11:35', PVE, 'server', 0.44, 100, 10, [22, 443, 9090]],
-  ['docker-01', 36, 'bc:24:11:7a:11:36', PVE, 'server', 0.5, 100, 65, [22, 80, 2375, 9000]],
-  ['postgres-01', 37, 'bc:24:11:7a:11:37', PVE, 'server', 0.4, 100, 10, [22, 5432]],
-  ['octopi', 40, 'dc:a6:32:5e:09:40', 'Raspberry Pi Trading Ltd', 'server', 1.3, 98, 8, [22, 80]],
-  ['desktop-01', 50, 'd8:bb:c1:6d:0e:50', 'Micro-Star INTL CO., LTD.', 'workstation', 0.6, 100, 30, [135, 139, 445, 3389]],
-  ['macbook-pro', 51, 'f0:18:98:41:c2:51', 'Apple, Inc.', 'mobile', null, 90, 0, []],
-  ['iphone', 60, 'f0:18:98:41:c2:60', 'Apple, Inc.', 'mobile', 12.4, 82, 0, []],
-  ['galaxy-s23', 61, '7e:3b:02:4f:11:61', '', 'mobile', 8.2, 70, 30, [], false],
-  ['printer-office', 70, '3c:d9:2b:88:20:70', 'Hewlett Packard', 'printer', 2.1, 97, 28, [80, 443, 631, 9100]],
-  ['cam-garden', 80, 'c0:56:e3:3a:4f:80', 'Hangzhou Hikvision Digital Technology Co.,Ltd.', 'camera', 0.9, 100, 8, [80, 554]],
-  ['cam-door', 81, 'ec:71:db:5b:60:81', 'Reolink Innovation Limited', 'camera', 1.4, 99, 0, [80, 443, 554]],
-  ['chromecast-living', 90, 'f4:f5:d8:6c:71:90', 'Google, Inc.', 'media', 4.5, 88, 0, [8008, 8009, 8443]],
-  ['sonos-kitchen', 91, '94:9f:3e:12:a0:91', 'Sonos, Inc.', 'media', 6.1, 86, 0, [1400, 1443]],
-  ['shelly-plug-01', 100, 'a4:cf:12:9f:a4:00', 'Espressif Inc.', 'iot', 7.2, 78, 0, [80]],
-  ['shelly-plug-02', 101, 'a4:cf:12:9f:a4:01', 'Espressif Inc.', 'iot', 6.8, 79, 0, [80]],
-  ['esphome-kitchen', 102, 'a4:cf:12:9f:a4:02', 'Espressif Inc.', 'iot', 9.0, 70, 0, [80]],
-  ['tuya-bulb-01', 103, '84:e3:42:10:20:03', 'Tuya Smart Inc.', 'iot', null, 58, 0, []],
-  ['tuya-bulb-02', 104, '84:e3:42:10:20:04', 'Tuya Smart Inc.', 'iot', 13.0, 64, 0, []],
-  ['roborock-s7', 105, 'b0:4a:39:77:01:05', 'Beijing Roborock Technology Co., Ltd.', 'unknown', 22.0, 58, 15, [], false],
-].map(([name, n, mac, vendor, role, ms, quality, risk, ports, trusted = true], i) => ({ id: i + 1, name, ip: `192.168.10.${n}`, n, mac, vendor, role, ms, quality, risk, ports, trusted, online: ms != null, random: mac.startsWith('7e') }))
+  ['gateway', 1, '24:5a:4c:1a:2b:01', 'Ubiquiti Inc', 'gateway', 0.42, 100, [22, 53, 80, 443]],
+  ['switch-rack', 2, '24:5a:4c:1a:2b:02', 'Ubiquiti Inc', 'network', 0.88, 100, [22]],
+  ['unifi-ap-living', 3, '24:5a:4c:1a:2b:03', 'Ubiquiti Inc', 'network', 1.1, 99, [22]],
+  ['netscan', 5, 'bc:24:11:7a:11:05', PVE, 'netscan', 0.05, 100, [22, 8600]],
+  ['pve-01', 10, 'a8:a1:59:3c:10:10', 'ASRock Incorporation', 'hypervisor', 0.31, 100, [22, 111, 8006]],
+  ['pve-02', 11, 'a8:a1:59:3c:10:11', 'ASRock Incorporation', 'hypervisor', 0.33, 100, [22, 111, 8006]],
+  ['truenas', 20, 'ac:1f:6b:2d:77:20', 'Super Micro Computer, Inc.', 'nas', 0.38, 100, [22, 80, 111, 443, 445, 2049]],
+  ['homeassistant', 30, 'bc:24:11:7a:11:30', PVE, 'iot', 0.7, 100, [1883, 8123]],
+  ['adguard', 31, 'bc:24:11:7a:11:31', PVE, 'server', 0.35, 100, [53, 80, 443]],
+  ['pihole', 32, 'bc:24:11:7a:11:32', PVE, 'server', 0.41, 100, [53, 80]],
+  ['nginx-proxy', 33, 'bc:24:11:7a:11:33', PVE, 'server', 0.44, 100, [80, 443]],
+  ['jellyfin', 34, 'bc:24:11:7a:11:34', PVE, 'media', 0.62, 100, [8096]],
+  ['grafana', 35, 'bc:24:11:7a:11:35', PVE, 'server', 0.44, 100, [22, 443, 9090]],
+  ['docker-01', 36, 'bc:24:11:7a:11:36', PVE, 'server', 0.5, 100, [22, 80, 2375, 9000]],
+  ['postgres-01', 37, 'bc:24:11:7a:11:37', PVE, 'server', 0.4, 100, [22, 5432]],
+  ['octopi', 40, 'dc:a6:32:5e:09:40', 'Raspberry Pi Trading Ltd', 'server', 1.3, 98, [22, 80]],
+  ['desktop-01', 50, 'd8:bb:c1:6d:0e:50', 'Micro-Star INTL CO., LTD.', 'workstation', 0.6, 100, [135, 139, 445, 3389]],
+  ['macbook-pro', 51, 'f0:18:98:41:c2:51', 'Apple, Inc.', 'mobile', null, 90, []],
+  ['iphone', 60, 'f0:18:98:41:c2:60', 'Apple, Inc.', 'mobile', 12.4, 82, []],
+  ['galaxy-s23', 61, '7e:3b:02:4f:11:61', '', 'mobile', 8.2, 70, [], false],
+  ['printer-office', 70, '3c:d9:2b:88:20:70', 'Hewlett Packard', 'printer', 2.1, 97, [80, 443, 631, 9100]],
+  ['cam-garden', 80, 'c0:56:e3:3a:4f:80', 'Hangzhou Hikvision Digital Technology Co.,Ltd.', 'camera', 0.9, 100, [80, 554]],
+  ['cam-door', 81, 'ec:71:db:5b:60:81', 'Reolink Innovation Limited', 'camera', 1.4, 99, [80, 443, 554]],
+  ['chromecast-living', 90, 'f4:f5:d8:6c:71:90', 'Google, Inc.', 'media', 4.5, 88, [8008, 8009, 8443]],
+  ['sonos-kitchen', 91, '94:9f:3e:12:a0:91', 'Sonos, Inc.', 'media', 6.1, 86, [1400, 1443]],
+  ['shelly-plug-01', 100, 'a4:cf:12:9f:a4:00', 'Espressif Inc.', 'iot', 7.2, 78, [80]],
+  ['shelly-plug-02', 101, 'a4:cf:12:9f:a4:01', 'Espressif Inc.', 'iot', 6.8, 79, [80]],
+  ['esphome-kitchen', 102, 'a4:cf:12:9f:a4:02', 'Espressif Inc.', 'iot', 9.0, 70, [80]],
+  ['tuya-bulb-01', 103, '84:e3:42:10:20:03', 'Tuya Smart Inc.', 'iot', null, 58, []],
+  ['tuya-bulb-02', 104, '84:e3:42:10:20:04', 'Tuya Smart Inc.', 'iot', 13.0, 64, []],
+  ['roborock-s7', 105, 'b0:4a:39:77:01:05', 'Beijing Roborock Technology Co., Ltd.', 'unknown', 22.0, 58, [], false],
+].map(([name, n, mac, vendor, role, ms, quality, ports, trusted = true], i) => ({ id: i + 1, name, ip: `192.168.10.${n}`, n, mac, vendor, role, ms, quality, ports, trusted, online: ms != null, random: mac.startsWith('7e') }))
 
 const by = (name) => D.find((d) => d.name === name)
 const GW = D[0]
@@ -63,19 +63,40 @@ const up = D.filter((d) => d.online)
 const level = (s) => (s >= 70 ? 'critical' : s >= 45 ? 'high' : s >= 20 ? 'medium' : 'low')
 const portInfo = (d) => d.ports.map((port) => ({ port, service: SERVICE[port] ?? '', version: port === 2375 ? 'Docker 27.3.1' : port === 22 ? 'OpenSSH 9.6' : '' }))
 const virtual = (d) => (d.vendor === PVE ? 'Proxmox VE' : '')
-const F = (points, severity, title, evidence, remediation) => ({ id: title, points, severity, title, evidence, remediation })
-const FACTORS = {
-  'docker-01': [
-    F(40, 'critical', 'Docker API without TLS — root on the host for anyone on the LAN', '2375/tcp open · Docker 27.3.1', 'Bind dockerd to a socket or enable TLS (2376).'),
-    F(25, 'high', 'nuclei: Docker API - Unauthenticated', 'http://192.168.10.36:2375/version', 'See the template reference and patch/reconfigure the service.'),
-  ],
-  'desktop-01': [F(15, 'medium', 'Remote Desktop exposed', '3389/tcp open', 'Limit RDP to a VPN or a jump host.'), F(15, 'medium', 'SMB exposed', '445/tcp open', 'Allow SMB only from the hosts that need it.')],
-  'galaxy-s23': [F(15, 'medium', 'Device not verified', 'trusted = false', 'Identify it and mark it as trusted.'), F(15, 'medium', 'Randomised MAC', '7e:3b:02:4f:11:61', 'Disable private addresses for this Wi-Fi.')],
-  'printer-office': [F(20, 'high', 'Certificate expires in 12 d', 'https://192.168.10.70:443/', 'Renew the certificate.'), F(8, 'low', 'Raw printing open', '9100/tcp open', 'Allow printing only from the print server.')],
+// The same rules as security.py, for the ports and certificates of this network.
+const RISKY_PORT = {
+  111: [5, 'low', 'RPC portmapper exposed', 'Firewall it if NFS is not served to the LAN.'],
+  139: [5, 'low', 'NetBIOS session service', 'Disable NetBIOS over TCP/IP if unused.'],
+  445: [10, 'medium', 'SMB exposed', 'Disable SMBv1, keep the host patched, restrict shares.'],
+  1883: [15, 'medium', 'MQTT without TLS — often allows anonymous publish', 'Require auth; use 8883/TLS.'],
+  2375: [40, 'critical', 'Docker API without TLS — root on the host for anyone on the LAN', 'Bind dockerd to a socket or enable TLS (2376).'],
+  3389: [15, 'medium', 'RDP exposed on the LAN', 'Require NLA, restrict to admin hosts.'],
+  5432: [10, 'medium', 'PostgreSQL reachable from the LAN', 'Restrict pg_hba.conf / firewall it.'],
 }
-const factors = (d) => FACTORS[d.name] ?? (d.risk ? [F(d.risk, 'low', d.trusted ? 'Management service open' : 'Device not verified', d.ports.length ? `${d.ports.join(', ')}/tcp open` : 'trusted = false', 'Keep it reachable only from the admin network.')] : [])
-const risk = (d) => ({ score: d.risk, level: level(d.risk), factors: factors(d) })
+const F = (id, points, severity, title, evidence, remediation) => ({ id, points, severity, title, evidence, remediation })
+const factors = (d) =>
+  [
+    ...(d.trusted ? [] : [F('untrusted', 15, 'medium', 'Device not verified by you', 'trusted = false', 'Identify it and mark it as trusted, or block it at the router.')]),
+    ...(d.name === 'galaxy-s23' ? [F('new', 10, 'medium', 'Joined the network in the last 24 h', `first seen ${iso(firstSeen(d)).slice(0, 16)}`, '')] : []),
+    ...portInfo(d).filter((p) => RISKY_PORT[p.port]).map(({ port, version }) => {
+      const [points, severity, title, fix] = RISKY_PORT[port]
+      return F(`port-${port}`, points, severity, title, `${port}/tcp open${version && ` · ${version}`}`, fix)
+    }),
+    ...CERTS.filter((c) => c.ip === d.ip).flatMap((c) => [
+      ...(c.days_remaining < 14 ? [F(`cert-expiring-${c.url}`, 10, 'medium', 'TLS certificate about to expire', `${c.url} expires in ${c.days_remaining} d`, 'Renew it (or automate with ACME).')] : []),
+      ...(c.self_signed ? [F(`self-signed-${c.url}`, 3, 'low', 'Self-signed certificate', `${c.url} · issuer ${c.issuer}`, 'Use an internal CA or ACME so browsers can verify it.')] : []),
+    ]),
+    ...(d.name === 'docker-01' ? [F(`finding-nuclei-${FINDING.template}`, 25, 'high', `nuclei: ${FINDING.name}`, FINDING.matched_at, 'See the template reference and patch/reconfigure the service.')] : []),
+    ...(d.random ? [F('random-mac', 5, 'low', 'Randomized MAC — vendor cannot be identified', d.mac, 'Normal for phones (private Wi-Fi address); verify the owner and mark trusted.')] : []),
+  ].sort((a, b) => b.points - a.points)
+const risk = (d) => {
+  const list = factors(d)
+  const score = list.reduce((s, f) => s + f.points, 0)
+  return { score, level: level(score), factors: list }
+}
 const firstSeen = (d) => (d.name === 'galaxy-s23' ? NOW - 55 * MIN : d.name === 'desktop-01' ? NOW - 10 * DAY : NOW - 41 * DAY)
+/** Why a device has its role, as classify.py words it. */
+const reasons = (d) => ({ gateway: ['IP is the default gateway'], netscan: ['this host (runs NetScan)'], hypervisor: ['port 8006 (Proxmox VE web UI)'], nas: ['TrueNAS web UI title'], printer: ['printing ports (JetDirect/LPD/IPP)'], camera: ['RTSP stream port'], media: ['media server/cast port (Plex/Jellyfin/Cast)'], workstation: ['Windows ports (RDP/RPC)'], server: ['SSH + network services'], unknown: ['no distinctive ports, mDNS services or vendor'] })[d.role] ?? (d.vendor ? [`vendor '${d.vendor}'`] : ['randomized (locally administered) MAC — typical of phones/tablets'])
 const LAST_SCAN = NOW - 5 * MIN
 
 const device = (d) => ({
@@ -113,11 +134,13 @@ const web = (name, port, title, server, tech = []) => {
 const WEB = { gateway: [web('gateway', 443, 'UniFi Network', 'nginx')], 'pve-01': [web('pve-01', 8006, 'pve-01 - Proxmox Virtual Environment', 'pve-api-daemon/3.0')], 'pve-02': [web('pve-02', 8006, 'pve-02 - Proxmox Virtual Environment', 'pve-api-daemon/3.0')], truenas: [web('truenas', 443, 'TrueNAS', 'nginx', ['Angular'])], homeassistant: [web('homeassistant', 8123, 'Home Assistant', 'aiohttp')], adguard: [web('adguard', 80, 'AdGuard Home', '')], pihole: [web('pihole', 80, 'Pi-hole Admin', 'lighttpd')], 'nginx-proxy': [web('nginx-proxy', 443, 'Nginx Proxy Manager', 'openresty', ['OpenResty'])], jellyfin: [web('jellyfin', 8096, 'Jellyfin', 'Kestrel', ['ASP.NET'])], grafana: [web('grafana', 443, 'Grafana', '', ['Grafana 11'])], 'docker-01': [web('docker-01', 9000, 'Portainer', '')], 'printer-office': [web('printer-office', 443, 'HP LaserJet', 'HP HTTP Server')] }
 const latest = { scan_time: iso(LAST_SCAN), started_at: iso(LAST_SCAN), network: '192.168.10.0/24', interface: 'eth0', local_ip: SELF.ip, total_devices: D.length, duration_s: 41.2, devices: D.map((d) => ({ ip: d.ip, mac: d.mac, hostname: d.name, vendor: d.vendor, mdns_name: '', open_ports: portInfo(d), http: WEB[d.name] ?? [] })), vulnerabilities: [FINDING], capabilities: caps, discovery_method: 'arp', mode: 'full', gateway_ip: GW.ip, skipped: [], stage_timings: [] }
 
+/** The same change, as the history of a device calls it. */
+const EVENT_KIND = { new_device: 'new', ports_changed: 'ports_changed', device_down: 'down', device_back: 'up' }
 const ALERTS = [
   ['new_device', 'galaxy-s23', 'New device: 192.168.10.61 (galaxy-s23.local)', 55 * MIN, false],
   ['ports_changed', 'docker-01', '192.168.10.36: opened 2375/docker', 3 * DAY, false],
-  ['device_down', 'tuya-bulb-01', '192.168.10.103 (tuya-bulb-01) stopped answering', 4 * DAY, true],
-  ['device_back', 'cam-door', '192.168.10.81 (cam-door) is back after 6 min', 6 * DAY, true],
+  ['device_down', 'tuya-bulb-01', 'Device down: 192.168.10.103 (Tuya Smart Inc.)', 4 * DAY, true],
+  ['device_back', 'cam-door', 'Device back: 192.168.10.81 (Reolink Innovation Limited)', 6 * DAY, true],
   ['new_device', 'desktop-01', 'New device: 192.168.10.50 (Micro-Star INTL CO., LTD.)', 10 * DAY, true],
   ['new_device', 'macbook-pro', 'New device: 192.168.10.51 (Apple, Inc.)', 10 * DAY, true],
 ].map(([kind, name, detail, ago, acknowledged], i) => ({ id: 40 - i, created_at: iso(NOW - ago), kind, device_mac: by(name).mac, device_ip: by(name).ip, detail, acknowledged }))
@@ -147,14 +170,14 @@ function uptime(hours, slots, list = D) {
   }
 }
 
-const node = (d) => ({ id: d.mac, mac: d.mac, ip: d.ip, name: d.name, vendor: d.vendor, role: d.role, role_reasons: [], online: d.online, method: d.online ? 'icmp' : '', latency_ms: d.ms, ports: d.ports, web: (WEB[d.name] ?? []).length, trusted: d.trusted, risk_score: d.risk, risk_level: level(d.risk), randomized_mac: d.random, virtual: virtual(d) })
+const node = (d) => ({ id: d.mac, mac: d.mac, ip: d.ip, name: d.name, vendor: d.vendor, role: d.role, role_reasons: [], online: d.online, method: d.online ? 'icmp' : '', latency_ms: d.ms, ports: d.ports, web: (WEB[d.name] ?? []).length, trusted: d.trusted, risk_score: risk(d).score, risk_level: risk(d).level, randomized_mac: d.random, virtual: virtual(d) })
 const count = (list, key) => list.reduce((o, x) => ({ ...o, [key(x)]: (o[key(x)] ?? 0) + 1 }), {})
 const cells = Array.from({ length: 256 }, (_, i) => {
   const d = D.find((x) => x.n === i)
   const state = i === 0 ? 'network' : i === 255 ? 'broadcast' : !d ? 'free' : d === GW ? 'gateway' : d === SELF ? 'self' : d.online ? 'online' : 'offline'
   return { ip: `192.168.10.${i}`, state, mac: d?.mac ?? '', name: d?.name ?? '', last_seen: d ? iso(NOW) : null }
 })
-const ranked = [...D].sort((a, b) => b.risk - a.risk)
+const ranked = [...D].sort((a, b) => risk(b).score - risk(a).score)
 const exposure = [111, 445, 1883, 2375, 5432, 3389, 139].map((port) => ({ port, devices: D.filter((d) => d.ports.includes(port)).length }))
 
 const GiB = 2 ** 30
@@ -178,7 +201,7 @@ const EVENTS = [
 ].map(([source, lvl, msg], i) => ({ seq: i + 1, ts: iso(NOW - (16 - i) * 2600), level: lvl, source, msg }))
 
 const profile = (d) => ({
-  device: device(d), classification: { role: d.role, reasons: ['Open services match the role'], confidence: 90 }, mac_info: { oui: d.mac.slice(0, 8), locally_administered: d.random, randomized: d.random, virtual_platform: virtual(d) },
+  device: device(d), classification: { role: d.role, reasons: reasons(d), confidence: d.role === 'unknown' ? 0 : 80 }, mac_info: { oui: d.mac.slice(0, 8), locally_administered: d.random, randomized: d.random, virtual_platform: virtual(d) },
   ports: portInfo(d), http: WEB[d.name] ?? [], mdns_services: [], findings: d.name === 'docker-01' ? [FINDING] : [], risk: risk(d), live: live(d), scan_time: iso(LAST_SCAN),
 })
 
@@ -207,7 +230,7 @@ const GET = {
   map: () => ({ network: '192.168.10.0/24', gateway_ip: GW.ip, local_ip: SELF.ip, nodes: D.map(node), edges: D.slice(1).map((d) => ({ source: GW.mac, target: d.mac, latency_ms: d.ms })), roles: count(D, (d) => d.role) }),
   ipmap: () => ({ network: '192.168.10.0/24', size: 256, usable: 254, used: D.length, utilization_pct: 12.2, counts: count(cells, (c) => c.state), cells }),
   security: () => ({
-    summary: { devices: D.length, by_level: { critical: 0, high: 0, medium: 0, low: 0, ...count(D, (d) => level(d.risk)) }, avg_score: r(D.reduce((s, d) => s + d.risk, 0) / D.length, 1), network_level: 'low', untrusted: 2, randomized_macs: 1, findings: 1, certificates: CERTS.length, certs_expiring_30d: 1 },
+    summary: { devices: D.length, by_level: { critical: 0, high: 0, medium: 0, low: 0, ...count(D, (d) => risk(d).level) }, avg_score: r(D.reduce((s, d) => s + risk(d).score, 0) / D.length, 1), network_level: 'low', untrusted: 2, randomized_macs: 1, findings: 1, certificates: CERTS.length, certs_expiring_30d: 1 },
     devices: ranked.map((d) => ({ ...risk(d), mac: d.mac, ip: d.ip, name: d.name, vendor: d.vendor, role: d.role, trusted: d.trusted, online: d.online })), exposure, certificates: CERTS, findings: [FINDING], conflicts: [], gateway: { ip: GW.ip, mac: GW.mac, history: [] }, scale: '0-19 low · 20-44 medium · 45-69 high · 70-100 critical',
   }),
   events: () => ({ events: EVENTS, dropped: 0 }),
@@ -218,7 +241,16 @@ const GET = {
   'integrations/custom': () => [mark(1, 'Portainer', 'http://192.168.10.36:9000', 18), mark(2, 'Grafana', 'https://192.168.10.35', 35.7), mark(3, 'Jellyfin', 'http://192.168.10.34:8096', 16), mark(4, 'Home Assistant', 'http://192.168.10.30:8123', 34.4)],
   'settings/integrations': () => INTEGRATIONS.map(([kind, name], i) => ({ id: i + 1, kind, name, enabled: true, config: {}, logo_url: null, editable: true })),
 }
+const hop = (ttl, ip, host, rtt_ms) => ({ ttl, ip, host, rtt_ms })
+const resolver = (server, median_ms, min_ms) => ({ server, median_ms, min_ms, answered: 3, rounds: 3, rcode: 'NOERROR', answers: ['172.66.147.243'] })
 const POST = {
+  'tools/ping': { target: '1.1.1.1', ip: '1.1.1.1', dns_ms: 0, count: 10, rtts_ms: [8.9, 9.4, 8.6, 9.1, 12.8, 9, 8.8, 9.3, 8.7, 9.2], min_ms: 8.6, avg_ms: 9.38, max_ms: 12.8, stddev_ms: 1.16, jitter_ms: 1.21, loss_pct: 0 },
+  'tools/traceroute': { target: '1.1.1.1', ip: '1.1.1.1', reached: true, hops: [hop(1, '192.168.10.1', 'gateway.home.example', 0.42), hop(2, '198.51.100.1', '', 3.1), hop(3, null, '', null), hop(4, '203.0.113.18', 'core1.isp.example', 6.4), hop(5, '1.1.1.1', 'one.one.one.one', 9.1)] },
+  'tools/dns-bench': { name: 'example.com', type: 'A', results: [resolver('192.168.10.31', 0.9, 0.7), resolver('192.168.10.1', 1.4, 1.1), resolver('1.1.1.1', 8.7, 8.4), resolver('9.9.9.9', 11.9, 10.8), resolver('8.8.8.8', 12.6, 12.1)] },
+  'tools/tcp': { target: '192.168.10.1', ip: '192.168.10.1', port: 443, open: true, connect_ms: [0.61, 0.55, 0.58], avg_ms: 0.58, banner: '' },
+  'tools/portscan': { target: '192.168.10.1', scanned: 58, open: portInfo(GW) },
+  'tools/subnet': { network: '192.168.10.0', prefix: 24, cidr: '192.168.10.0/24', netmask: '255.255.255.0', wildcard: '0.0.0.255', broadcast: '192.168.10.255', addresses: 256, usable_hosts: 254, first_host: '192.168.10.1', last_host: '192.168.10.254', private: true, version: 4 },
+  'tools/mac': { mac: 'bc:24:11:7a:11:36', vendor: PVE, oui: 'bc:24:11', locally_administered: false, randomized: false, virtual_platform: 'Proxmox VE' },
   'tools/http': { url: 'https://one.one.one.one/', ip: '1.1.1.1', http_version: '1.1', status: 200, reason: 'OK', headers: { server: 'cloudflare', 'content-type': 'text/html; charset=utf-8', 'content-length': '56614', 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff', 'cache-control': 'public, max-age=0, must-revalidate' }, body_bytes: 56614, truncated: false, tls_version: 'TLSv1.3', timing: { dns_ms: 0.54, connect_ms: 34.7, tls_ms: 28.9, ttfb_ms: 69.8, transfer_ms: 2.5, total_ms: 136.4 }, throughput_mbps: null, security_headers_missing: ['strict-transport-security'] },
   'tools/tls': { target: 'one.one.one.one', ip: '1.1.1.1', port: 443, version: 'TLSv1.3', cipher: 'TLS_AES_256_GCM_SHA384', cipher_bits: 256, alpn: 'h2', connect_ms: 15.6, handshake_ms: 14.1, trusted: true, trust_error: '', certificate: { subject: 'CN=cloudflare-dns.com', issuer: 'CN=SSL.com SSL Intermediate CA ECC R2', san: ['cloudflare-dns.com', '*.cloudflare-dns.com', 'one.one.one.one', '1.0.0.1', '1.1.1.1'], not_before: iso(NOW - 200 * DAY), not_after: iso(NOW + 160 * DAY), key: 'EC secp256r1', signature_algorithm: 'sha384', days_remaining: 160, self_signed: false } },
   'tools/dns': { name: 'example.com', type: 'A', server: '1.1.1.1', rcode: 'NOERROR', ms: 8.7, answers: ['172.66.147.243', '104.20.23.154'].map((data) => ({ name: 'example.com.', type: 'A', ttl_s: 153, data })) },
@@ -233,8 +265,8 @@ function api(req, url) {
     if (!d) return null
     if (m[2] === 'profile') return profile(d)
     if (m[2] === 'uptime') { const u = uptime(+url.searchParams.get('hours') || 24, +url.searchParams.get('slots') || 96, [d]); return { ...u, device: u.devices[0] } }
-    if (m[2] === 'metrics') return { mac: d.mac, samples: scans.map((p) => ({ t: p.t, latency_ms: r((d.ms ?? 1) * (0.9 + rnd() * 0.3)), jitter_ms: 0.1, packet_loss_pct: 0, tcp_connect_avg_ms: d.ms, throughput_mbps: 880, quality: d.quality })) }
-    if (m[2] === 'timeline') return { mac: d.mac, events: ALERTS.filter((a) => a.device_mac === d.mac).map((a) => ({ at: a.created_at, kind: a.kind, detail: a.detail, data: {} })) }
+    if (m[2] === 'metrics') return { mac: d.mac, samples: scans.map((p) => ({ t: p.t, latency_ms: r((d.ms ?? 1) * (0.9 + rnd() * 0.3)), jitter_ms: r((d.ms ?? 1) * (0.18 + rnd() * 0.08)), packet_loss_pct: 0, tcp_connect_avg_ms: d.ms, throughput_mbps: 880, quality: d.quality })) }
+    if (m[2] === 'timeline') return { mac: d.mac, events: ALERTS.filter((a) => a.device_mac === d.mac).map((a) => ({ at: a.created_at, kind: EVENT_KIND[a.kind], detail: a.detail, data: {} })) }
   }
   return GET[path]?.(url.searchParams) ?? null
 }

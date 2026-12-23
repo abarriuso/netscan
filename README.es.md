@@ -18,7 +18,7 @@ integraciones configurables desde la propia web para **Proxmox VE**,
 
 ![Dashboard de NetScan: cabecera, pestañas y la pestaña Resumen](docs/screenshots/dashboard.es.png)
 
-<sub>Las capturas salen de una instancia de demostración con un homelab ficticio (31 equipos en 192.168.10.0/24, 27 días de historial): los datos son inventados, pero cada panel y cada cifra los calcula el propio código de NetScan.</sub>
+<sub>Las capturas salen de una instancia de demostración con un homelab ficticio (31 equipos en 192.168.10.0/24, 27 días de historial): los datos son inventados y el dashboard es el real.</sub>
 
 > [!WARNING]
 > **Proyecto en desarrollo.** NetScan está en desarrollo activo: la API, el
