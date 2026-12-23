@@ -48,30 +48,6 @@ function reducedMotion(): boolean {
   return typeof window === 'undefined' || !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-/** Game-style text reveal; skipped under reduced motion. `done` = fully shown.
- *  The revealed count is stored together with its text, so a new step starts
- *  from zero without resetting state inside an effect (no one-frame flash of
- *  the previous line). */
-function useTypewriter(text: string, cps = 90): { shown: string; done: boolean; finish: () => void } {
-  const [state, setState] = useState(() => ({ text, count: reducedMotion() ? text.length : 0 }))
-  const count = state.text === text ? state.count : reducedMotion() ? text.length : 0
-  useEffect(() => {
-    if (reducedMotion()) return
-    const start = performance.now()
-    const id = setInterval(() => {
-      const n = Math.min(text.length, Math.floor(((performance.now() - start) / 1000) * cps))
-      setState((s) => (s.text === text && s.count >= n ? s : { text, count: n }))
-      if (n >= text.length) clearInterval(id)
-    }, 16)
-    return () => clearInterval(id)
-  }, [text, cps])
-  return {
-    shown: text.slice(0, count),
-    done: count >= text.length,
-    finish: () => setState({ text, count: text.length }),
-  }
-}
-
 function sameBox(a: Box | null, b: Box | null): boolean {
   return a === b || (!!a && !!b && a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height)
 }
@@ -128,7 +104,6 @@ export default function Tour({
   const [index, setIndex] = useState(0)
   const step = STEPS[index]
   const box = useTargetBox(step.target)
-  const text = useTypewriter(t(step.body))
   const cardRef = useRef<HTMLDivElement>(null)
   const last = index === STEPS.length - 1
 
@@ -141,13 +116,9 @@ export default function Tour({
   }, [index])
 
   const next = useCallback(() => {
-    if (!text.done) {
-      text.finish() // first press completes the line, like in games
-      return
-    }
     if (last) endTour('done')
     else setIndex((i) => i + 1)
-  }, [text, last])
+  }, [last])
   const back = useCallback(() => setIndex((i) => Math.max(0, i - 1)), [])
   const skip = useCallback(() => endTour('skipped', index), [index])
 
@@ -188,7 +159,6 @@ export default function Tour({
     cardStyle = { top: '50%', left: '50%', width: Math.min(460, vw - 32), transform: 'translate(-50%, -50%)' }
   }
 
-  const center = !box
 
   return (
     <div className="fixed inset-0 z-[45]" role="dialog" aria-modal="true" aria-labelledby="tour-title">
@@ -198,17 +168,15 @@ export default function Tour({
         <div
           key="spotlight"
           aria-hidden
-          className="pointer-events-none absolute border-2 border-primary transition-all duration-300 ease-out motion-reduce:transition-none"
+          className="pointer-events-none absolute rounded-lg border border-primary/70 transition-all duration-300 ease-out motion-reduce:transition-none"
           style={{
             top: box.top,
             left: box.left,
             width: box.width,
             height: box.height,
-            boxShadow: '0 0 0 9999px rgba(4, 6, 9, 0.66), 0 0 24px 4px rgba(45, 226, 230, 0.45)',
+            boxShadow: '0 0 0 9999px rgba(4, 5, 7, 0.72), 0 0 32px rgba(45, 226, 230, 0.18)',
           }}
-        >
-          <span className="absolute -inset-[5px] animate-pulse border border-primary/40 motion-reduce:animate-none" />
-        </div>
+        />
       ) : (
         <div key="backdrop" aria-hidden className="absolute inset-0 bg-[rgba(4,6,9,0.78)]" />
       )}
@@ -218,11 +186,11 @@ export default function Tour({
         tabIndex={-1}
         style={cardStyle}
         onClick={next}
-        className="absolute cursor-pointer border-2 border-primary/70 bg-[rgb(9_11_15/0.98)] p-4 font-mono shadow-[6px_6px_0_0_rgba(45,226,230,0.25)] outline-none"
+        className="absolute cursor-pointer rounded-xl border border-white/10 bg-[rgb(12_14_18/0.96)] p-5 shadow-[0_24px_64px_rgba(0,0,0,0.6)] outline-none backdrop-blur-xl"
       >
-        {/* header: mission counter + segmented progress, like a quest log */}
-        <div className="mb-2 flex items-center justify-between gap-3 text-xs first-letter:uppercase text-primary">
-          <span>
+        {/* header: step counter + segmented progress */}
+        <div className="mb-3 flex items-center justify-between gap-3 text-xs tabular-nums text-muted-foreground">
+          <span className="inline-block first-letter:uppercase">
             {t('tourLabel')} · {t('tourMission', index + 1, STEPS.length)}
           </span>
           <button
@@ -237,28 +205,22 @@ export default function Tour({
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
-        <div className="mb-3 flex gap-[3px]" aria-hidden>
+        <div className="mb-5 flex gap-1" aria-hidden>
           {STEPS.map((s, i) => (
-            <span key={s.id} className={`h-1 flex-1 ${i < index ? 'bg-primary' : i === index ? 'bg-primary/60' : 'bg-white/[0.08]'}`} />
+            <span key={s.id} className={`h-[2px] flex-1 rounded-full ${i < index ? 'bg-primary/40' : i === index ? 'bg-primary' : 'bg-white/[0.08]'}`} />
           ))}
         </div>
 
-        <h2 id="tour-title" className="flex items-center gap-2 text-[17px] font-semibold tracking-tight text-foreground">
+        <h2 id="tour-title" className="flex items-center gap-2 text-xl font-medium tracking-tight text-foreground">
           {last && <Trophy className="h-4 w-4 text-[color:var(--accent-amber)]" />}
-          {center && !last && (
-            <span aria-hidden className="text-primary">
-              ▸
-            </span>
-          )}
           {t(step.title)}
         </h2>
-        <p className="mt-2 min-h-[4.5em] whitespace-pre-line text-[12.5px] leading-relaxed text-foreground/85">
-          {text.shown}
-          {!text.done && <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-primary align-middle" />}
+        <p className="mt-2 min-h-[4.5em] whitespace-pre-line text-sm leading-relaxed text-foreground/80">
+          {t(step.body)}
         </p>
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[10px] text-muted-foreground">{t('tourKeys')}</span>
+          <span className="text-[11px] text-muted-foreground">{t('tourKeys')}</span>
           <div className="flex items-center gap-2">
             {index > 0 && (
               <button
@@ -266,10 +228,10 @@ export default function Tour({
                   e.stopPropagation()
                   back()
                 }}
-                className="press flex items-center gap-1 border border-border px-2.5 py-1.5 text-xs first-letter:uppercase text-muted-foreground hover:text-foreground"
+                className="press flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-[13px] text-muted-foreground hover:text-foreground"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
-                {t('tourBack')}
+                <span className="inline-block first-letter:uppercase">{t('tourBack')}</span>
               </button>
             )}
             {last && onStartScan && (
@@ -279,10 +241,10 @@ export default function Tour({
                   endTour('done')
                   onStartScan()
                 }}
-                className="press flex items-center gap-1 border border-primary/60 px-2.5 py-1.5 text-xs first-letter:uppercase text-primary hover:bg-primary/10"
+                className="press flex items-center gap-1 rounded-md border border-primary/60 px-3 py-1.5 text-[13px] text-primary hover:bg-primary/10"
               >
                 <Play className="h-3.5 w-3.5" />
-                {t('tourStartScan')}
+                <span className="inline-block first-letter:uppercase">{t('tourStartScan')}</span>
               </button>
             )}
             <button
@@ -290,9 +252,9 @@ export default function Tour({
                 e.stopPropagation()
                 next()
               }}
-              className="press flex items-center gap-1 bg-primary px-3 py-1.5 text-xs first-letter:uppercase text-primary-foreground"
+              className="press flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground"
             >
-              {last ? t('tourFinish') : t('tourNext')}
+              <span className="inline-block first-letter:uppercase">{last ? t('tourFinish') : t('tourNext')}</span>
               {!last && <ChevronRight className="h-3.5 w-3.5" />}
             </button>
           </div>

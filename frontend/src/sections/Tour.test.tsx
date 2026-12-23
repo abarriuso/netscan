@@ -3,9 +3,6 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import Tour from './Tour'
 import { startTour, TOUR_KEY, tourSeen } from '@/lib/tour'
 
-// jsdom has no matchMedia: the tour then behaves as under reduced motion
-// (text shown at once), which keeps these tests deterministic.
-
 function next() {
   fireEvent.click(screen.getByRole('button', { name: /next|finish/i }))
 }
@@ -22,7 +19,7 @@ describe('first-run tour', () => {
     const onNavigate = vi.fn()
     render(<Tour onNavigate={onNavigate} />)
     expect(screen.getByRole('heading', { name: 'Welcome to NetScan' })).toBeInTheDocument()
-    expect(screen.getByText(/mission 01\/15/)).toBeInTheDocument()
+    expect(screen.getByText(/step 1 of 15/)).toBeInTheDocument()
 
     next() // scan
     next() // mode
@@ -30,7 +27,7 @@ describe('first-run tour', () => {
     expect(onNavigate).not.toHaveBeenCalled()
     next() // live
     expect(onNavigate).toHaveBeenLastCalledWith('live')
-    expect(screen.getByText(/mission 05\/15/)).toBeInTheDocument()
+    expect(screen.getByText(/step 5 of 15/)).toBeInTheDocument()
     next() // overview
     expect(onNavigate).toHaveBeenLastCalledWith('resumen')
 

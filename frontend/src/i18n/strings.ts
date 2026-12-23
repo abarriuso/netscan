@@ -598,7 +598,7 @@ const en = {
 
   // --- first-run tutorial ---
   tourLabel: 'tutorial',
-  tourMission: (n: number, total: number) => `mission ${String(n).padStart(2, '0')}/${total}`,
+  tourMission: (n: number, total: number) => `step ${n} of ${total}`,
   tourNext: 'next',
   tourBack: 'back',
   tourSkip: 'skip tutorial',
@@ -1130,7 +1130,7 @@ const es: Dict = {
 
   // --- tutorial de primera visita ---
   tourLabel: 'tutorial',
-  tourMission: (n: number, total: number) => `misión ${String(n).padStart(2, '0')}/${total}`,
+  tourMission: (n: number, total: number) => `paso ${n} de ${total}`,
   tourNext: 'siguiente',
   tourBack: 'atrás',
   tourSkip: 'saltar tutorial',

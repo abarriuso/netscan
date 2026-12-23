@@ -197,7 +197,9 @@ export default function PortMatrix({ refreshKey }: { refreshKey: number }) {
             tweenKey={String(rows.length)}
             build={build}
             camera={camera}
-            fitWidth={width + 9}
+            // Wide enough for the columns, and far enough back that a deep
+            // grid (many devices) isn't cut off at the top.
+            fitWidth={Math.max(width + 9, 3 * (depth * 0.6 + 2.5))}
             labels={labels}
             hoverTargets={targets}
             hovered={hovered}
