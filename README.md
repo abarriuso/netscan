@@ -1,4 +1,4 @@
-# NetScan — Homelab Network & Systems Monitor
+# NetScan: network and systems monitor for homelabs
 
 [![CI](https://github.com/abarriuso/netscan/actions/workflows/ci.yml/badge.svg)](https://github.com/abarriuso/netscan/actions/workflows/ci.yml)
 [![License: GPL v2+](https://img.shields.io/badge/license-GPL--2.0--or--later-blue.svg)](LICENSE)
@@ -6,13 +6,11 @@
 
 **English** · [Español](README.es.md)
 
-Network scanner, live inventory and monitoring dashboard for homelabs, with
-integrations you configure from the web itself for **Proxmox VE**,
-**TrueNAS**, **AdGuard Home**, **Pi-hole** and any service of your own
-(a bookmark with a custom logo).
-
-> From one-off scans to a permanent watch: discover your network, spot
-> intruders, keep an eye on your hypervisors and your NAS — all in one dashboard.
+NetScan scans your local network, keeps an inventory of the devices and alerts
+you when a new one shows up or one goes down. It also shows the status of
+**Proxmox VE**, **TrueNAS**, **AdGuard Home** and **Pi-hole**, and of any other
+service you add as a bookmark with its logo. Integrations are set up from the
+web.
 
 **[→ Install in one command](#one-command-install)** · [Dashboard guide](docs/DASHBOARD.md) · [Docker](#docker-linux-host) · [Proxmox LXC](#proxmox-lxc-one-command-from-the-host) · [Configuration](#configuration) · [REST API](#rest-api-excerpt) · [Troubleshooting](#troubleshooting)
 
@@ -35,7 +33,7 @@ integrations you configure from the web itself for **Proxmox VE**,
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="docs/screenshots/map.png" alt="Tab: Map"><br><b>Map</b>: where every device sits</td>
-    <td width="50%" valign="top"><img src="docs/screenshots/security.png" alt="Tab: Security"><br><b>Security</b>: what is exposed and why it matters</td>
+    <td width="50%" valign="top"><img src="docs/screenshots/security.png" alt="Tab: Security"><br><b>Security</b>: exposed ports and the risk of each device</td>
   </tr>
   <tr>
     <td width="50%" valign="top"><img src="docs/screenshots/analytics.png" alt="Tab: Analytics"><br><b>Analytics</b>: how the network evolves</td>
@@ -48,7 +46,7 @@ There are nine tabs, plus a terminal, a profile for each device and a tutorial. 
 Every number has a defined unit and formula: see
 [docs/METRICS.md](docs/METRICS.md).
 
-`netscan.sh doctor` / `netscan.bat doctor` — a diagnosis at a glance before starting:
+`netscan.sh doctor` / `netscan.bat doctor` checks the installation before starting:
 
 <p align="center">
   <img src="docs/screenshots/doctor-cli.png" width="760" alt="netscan doctor: diagnostic table in the terminal">
@@ -77,18 +75,17 @@ install.bat --run
 chmod +x install.sh netscan.sh && ./install.sh --run
 ```
 
-Each one does EVERYTHING: checks for (and installs) Python and Node if missing,
-creates the virtual environment, installs the backend and the external tools it
-can (`nmap`, `RustScan`, `nuclei`…), builds the dashboard and starts it —
-`http://localhost:8600` opens by itself. There is no second manual step. Full
-details and options (`--minimal`, `--system`, Windows installer, Docker, WSL
-with all 6 tools) in [Quick start](#quick-start--a-single-command).
+The script installs Python and Node if missing, creates the virtual environment,
+installs the backend and the external tools it can (`nmap`, `RustScan`,
+`nuclei`…), builds the dashboard, starts it and opens `http://localhost:8600`.
+The options (`--minimal`, `--system`, Windows installer, Docker, WSL with all 6
+tools) are in [Quick start](#quick-start).
 
 ## What it does
 
 **Discovery and fingerprinting**
-- ARP scan (scapy) with vendor lookup by OUI — or, **without admin rights**,
-  an ICMP sweep plus the OS ARP cache (same result on the local segment)
+- ARP scan (scapy) with vendor lookup by OUI. **Without admin rights**, an ICMP
+  sweep plus the OS ARP cache (same result on the local segment)
 - Native ICMP (Windows `IcmpSendEcho`, POSIX ICMP sockets): sub-millisecond
   RTTs, no `ping` process per probe
 - Role inference per device (gateway, hypervisor, NAS, server, PC, phone,
@@ -97,9 +94,9 @@ with all 6 tools) in [Quick start](#quick-start--a-single-command).
 - Multithreaded port scan + OS heuristics
 - HTTP/TLS fingerprint of web UIs: title, `Server`, certificate issuer, expiry
   and self-signed certificates
-- Optional external tools with **automatic detection and graceful
-  degradation**: `nmap -sV` for real service versions, RustScan, nuclei,
-  whatweb, testssl.sh (see [Licences](#licences))
+- Optional external tools, used only if they are installed: `nmap -sV` for real
+  service versions, RustScan, nuclei, whatweb, testssl.sh (see
+  [Licences](#licences))
 
 **Live monitoring and uptime**
 - Every device probed every 5 s (ICMP → TCP → ARP), down after 3 failed probes
@@ -128,9 +125,9 @@ with all 6 tools) in [Quick start](#quick-start--a-single-command).
   (cross-referenced with the network inventory)
 - Custom bookmarks for any other service: name, URL and your own logo, with an
   up/down check
-- Everything is added, edited and deleted **from the web itself** — no need to
-  edit `netscan.yaml` by hand (instances defined there keep working, read-only
-  in the panel)
+- Everything is added, edited and deleted **from the web itself**, without
+  editing `netscan.yaml` by hand (instances defined there keep working,
+  read-only in the panel)
 
 **Speed test and quality metrics**
 - Per-device speed test: mean/min/max **latency**, **jitter**, **packet loss**,
@@ -152,9 +149,8 @@ with all 6 tools) in [Quick start](#quick-start--a-single-command).
 - **Sortable columns** (host/IP/latency/jitter/loss/quality; values with no data
   always go last) and, on mobile, stacked cards that keep every metric instead
   of hiding columns
-- Terminal-style **micro-interactions**: IP/MAC copied on click with a
-  confirmation, tactile buttons, a tick on the active column and staggered row
-  entry — all respecting `prefers-reduced-motion`
+- Small terminal-style animations (copying an IP/MAC on click, buttons, active
+  column, row entry), which respect `prefers-reduced-motion`
 - Proxmox/TrueNAS/AdGuard/Pi-hole panels with pool and guest health, plus an
   integrations manager (add/edit/delete) and custom bookmarks
 - Live scan progress over WebSocket, with a visible notice if it falls back to
@@ -177,7 +173,7 @@ flowchart LR
     UI["Dashboard<br/>React 19 · Vite · Tailwind"]
     CLI["CLI (typer)<br/>up · scan · doctor · speedtest"]
   end
-  subgraph proc["netscan — one process, port 8600"]
+  subgraph proc["netscan (one process, port 8600)"]
     API["FastAPI<br/>REST + WebSocket /ws/progress"]
     SCHED["Scheduler<br/>periodic scans"]
     ENGINE["engine.run_scan()"]
@@ -219,7 +215,7 @@ flowchart TD
   F1 & F2 & F3 --> G["Apprise notification"]
 ```
 
-## Quick start — a single command
+## Quick start
 
 After installing, **`netscan up`** starts the API **and** the built-in
 dashboard in a single process and port (`http://localhost:8600`) and opens the
@@ -250,8 +246,8 @@ chmod +x install.sh netscan.sh
 ./netscan.sh up           # API + dashboard + browser (elevates itself with sudo)
 ```
 
-`./install.sh` detects apt/dnf/pacman/brew for the system dependencies and
-degrades gracefully for whatever it cannot install.
+`./install.sh` detects apt/dnf/pacman/brew for the system dependencies. Whatever
+it cannot install, it skips.
 
 **Windows installer (a regular program):**
 
@@ -267,31 +263,27 @@ package (`.tar.gz` with the backend + `frontend/dist` + `install.sh`) and
 attaches both, together with the Python package, to every release of a `v*`
 tag.
 
-> **A tool does not show up as available in `netscan doctor` / `netscan caps`
-> right after installing it?** On Windows, writing the user PATH does not update
-> windows that are already open or existing shortcuts — close and reopen the
-> terminal (or the dashboard) before reporting it as a bug. `install.bat`
-> already does this for you in the same run; it only affects a
-> `netscan.bat`/console opened *before* installing.
+> **If a tool you just installed does not show up in `netscan doctor` or
+> `netscan caps`**, close and reopen the terminal (or the dashboard). On Windows,
+> changing the user PATH does not update windows that are already open or
+> existing shortcuts. `install.bat` handles it in its own run; it only affects
+> consoles opened *before* installing.
 
 ### Windows with all 6 tools
 
 NetScan can use **6 external tools**: `nmap`, `RustScan`, `nuclei`, `whatweb`,
-`testssl.sh` and `masscan` (the last one is detected but not used yet). They are
-**really wired into the scan engine** — not just an indicator: each one does
-something real when you launch it from the dashboard's "actions" menu or with
+`testssl.sh` and `masscan` (it detects the last one but does not use it yet).
+They are launched from the dashboard's "actions" menu or with
 `netscan scan --full`.
 
-The catch is that **`install.bat` (native Windows) can only install 3 of the
-6**: `nmap`, `RustScan` and `nuclei` can be installed on Windows (winget, or a
-SHA256-verified download). `whatweb` and `testssl.sh` **cannot** — they are
-Linux tools (a Ruby gem, a bash script on top of OpenSSL) with no native Windows
-equivalent. And `masscan`, although it compiles on Windows, has no maintained
-winget package, so it is not installed either.
+**`install.bat` (native Windows) can only install 3 of the 6**: `nmap`,
+`RustScan` and `nuclei` (with winget, or a SHA256-verified download). `whatweb`
+and `testssl.sh` are Linux tools (a Ruby gem and a bash script on top of OpenSSL)
+with no native Windows version. `masscan` compiles on Windows but has no
+maintained winget package, so it is not installed either.
 
-**The solution:** run NetScan inside **WSL** (Linux inside Windows) instead of
-the native Windows NetScan. There all 6 can be installed. It takes two separate
-steps — first WSL, then NetScan inside it:
+To get all 6, run NetScan inside **WSL** (Linux inside Windows). Install WSL
+first, then NetScan inside it:
 
 **1. Install WSL (once, if you do not have it yet):**
 
@@ -304,9 +296,9 @@ wsl --install
 
 This installs Ubuntu by default. If it asks you to restart the PC, do so. After
 restarting (or if it was not needed), look for **"Ubuntu"** in the Start menu
-and open it — the first time it asks you to create a Linux user and password
-(anything you like; it does not have to match your Windows account). That is
-your Linux terminal, built into Windows.
+and open it. The first time it asks you to create a Linux user and password
+(anything you like; it does not have to match your Windows account). That window
+is your Linux terminal.
 
 **2. In that Ubuntu window, install the tools:**
 
@@ -325,8 +317,8 @@ git clone --depth 1 https://github.com/drwetter/testssl.sh.git ~/testssl.sh
 sudo ln -s ~/testssl.sh/testssl.sh /usr/local/bin/testssl.sh
 ```
 
-**3. Start NetScan from inside WSL** (not with `netscan.bat` — that one is only
-for the native Windows NetScan). Your `C:\` drive is visible from WSL under
+**3. Start NetScan from inside WSL** (not with `netscan.bat`, which is only for
+the native Windows NetScan). Your `C:\` drive is visible from WSL under
 `/mnt/c/`, so you go into the same repository you already have:
 
 ```bash
@@ -337,17 +329,17 @@ cd /mnt/c/path/to/netscan
 
 `./install.sh` installs RustScan and nuclei just like `install.bat` does on
 Windows (and detects that `whatweb`/`testssl.sh` are already there from step 2),
-and creates its own virtual environment in `backend/.venv-linux` — **separate**
-from the `backend/.venv` used by Windows, even though it is the same checkout
-seen from `/mnt/c/`. A Windows venv (`Scripts/python.exe`) and a Linux one
-(`bin/python`) cannot share a folder without corrupting each other, so each
-gets its own. `./netscan.sh up` starts the API + the dashboard. The browser opens
-by itself; if not, go to `http://localhost:8600` — WSL2 shares the network with
-Windows, so it works as if NetScan ran natively.
+and creates its own virtual environment in `backend/.venv-linux`, **separate**
+from the `backend/.venv` used by Windows even though it is the same checkout seen
+from `/mnt/c/`: a Windows venv (`Scripts/python.exe`) and a Linux one
+(`bin/python`) break each other if they share a folder. `./netscan.sh up` starts
+the API and the dashboard and opens the browser; if it does not open, go to
+`http://localhost:8600`. WSL2 shares the network with Windows, so it works like
+the native one.
 
 If `python3 -m venv` fails with `ensurepip is not available` (Ubuntu ships the
 `venv` module as a separate package), `install.sh` detects it, installs the
-missing package (`python3.XX-venv`) and retries — nothing to do by hand.
+missing package (`python3.XX-venv`) and retries.
 
 **4. Check that you see them all:**
 
@@ -358,11 +350,10 @@ missing package (`python3.XX-venv`) and retries — nothing to do by hand.
 You should see all 6 in green (or "OK") except `masscan`, which shows as
 detected but is not used by the engine yet (see the table below).
 
-> **Important:** these are two *separate* NetScans — the native Windows one
-> (`netscan.bat`, with 3 tools) and the WSL one (`netscan.sh`, with all 6). You
-> do not need to uninstall the Windows one; use whichever you need. If you want
-> WSL to start on its own when the PC boots, you can create a Windows scheduled
-> task that runs `wsl ./netscan.sh up --no-browser`, but that is optional.
+> You now have two *separate* NetScans: the native Windows one (`netscan.bat`,
+> with 3 tools) and the WSL one (`netscan.sh`, with all 6). You do not need to
+> uninstall the Windows one. To start the WSL one when the PC boots, create a
+> Windows scheduled task that runs `wsl ./netscan.sh up --no-browser`.
 
 | Tool | Native Windows (`install.bat`) | WSL (`install.sh`) | Used by the engine? |
 |---|---|---|---|
@@ -371,7 +362,7 @@ detected but is not used by the engine yet (see the table below).
 | nuclei | ✅ | ✅ | Yes |
 | whatweb | ❌ | ✅ | Yes |
 | testssl.sh | ❌ | ✅ | Yes |
-| masscan | ❌ | ✅ (via apt) | No — detected, not wired into the engine yet |
+| masscan | ❌ | ✅ (via apt) | Not yet, only detected |
 
 ### Web service on Linux (systemd)
 
@@ -419,53 +410,51 @@ chmod +x create-lxc.sh
 ./create-lxc.sh
 ```
 
-(`bootstrap-lxc.sh` has to sit next to `create-lxc.sh` — the latter copies it
-into the new container automatically; you do not run it yourself.) If you would
-rather not leave even those two files on the host, there is a one-liner that
-downloads nothing permanent — when it does not find `bootstrap-lxc.sh` next to
-itself, it fetches it into a temporary file in `/tmp`:
+(`bootstrap-lxc.sh` has to sit next to `create-lxc.sh`, which copies it into the
+new container; you do not run it yourself.) If you would rather not leave those
+two files on the host, use this command. As it does not find `bootstrap-lxc.sh`
+next to it, it fetches it into a temporary file in `/tmp`:
 
 ```bash
 VMID=201 OS_TEMPLATE=ubuntu-26.04-standard bash -c "$(curl -fsSL https://raw.githubusercontent.com/abarriuso/netscan/main/packaging/proxmox/create-lxc.sh)"
 ```
 
-And if you downloaded the two files and want to clean up afterwards, however
-you ran it:
+To delete the two files when you are done:
 
 ```bash
 rm -f create-lxc.sh bootstrap-lxc.sh
 ```
 
-When you run it by hand in a terminal, it asks for the VMID, name, template,
-bridge and IP one by one (Enter accepts the proposed default). Anything already
-set through an environment variable is not asked; and with no real terminal
-involved (run from a pipe or something automated) it asks nothing at all and
-uses the defaults, so it never hangs. It creates an unprivileged CT (**Ubuntu
-26.04 LTS** by default — any Debian/Ubuntu template works, see `OS_TEMPLATE`;
-2 vCPU / **2 GB of RAM** — 1 GB falls short and `oom-kill` takes the service
-down halfway through the install, especially while building the dashboard),
-starts it, clones the repository inside and runs `install.sh --system` — at the
-end it prints the dashboard URL and where the token is. Everything can also be
-set through environment variables (`VMID`, `CT_NAME`, `BRIDGE`, `IP`, `CORES`,
-`MEMORY_MB`, `OS_TEMPLATE`, ...); see the header comments of
-`packaging/proxmox/create-lxc.sh` for the full list. For example, to use
-Debian 12 instead of Ubuntu without being asked anything:
+In a terminal, it asks for the VMID, name, template, bridge and IP one by one
+(Enter accepts the proposed value). It does not ask for anything already set
+through an environment variable, and with no real terminal (from a pipe or
+something automated) it asks nothing and uses the defaults.
+
+It creates an unprivileged CT with **Ubuntu 26.04 LTS** (any Debian/Ubuntu
+template works, see `OS_TEMPLATE`), 2 vCPU and **2 GB of RAM**. 1 GB is not
+enough: `oom-kill` kills the service halfway through the install, especially
+while building the dashboard. Then it starts the CT, clones the repository
+inside, runs `install.sh --system` and prints the dashboard URL and where the
+token is.
+
+Everything can be set through environment variables (`VMID`, `CT_NAME`,
+`BRIDGE`, `IP`, `CORES`, `MEMORY_MB`, `OS_TEMPLATE`, ...); the full list is in
+the header of `packaging/proxmox/create-lxc.sh`. For example, to use Debian 12
+instead of Ubuntu without being asked for the template:
 
 ```bash
 OS_TEMPLATE=debian-12-standard ./create-lxc.sh
 ```
 
-The whole process is truly unattended: `install.sh`/`bootstrap-lxc.sh` silence
-the interactive `needrestart` dialog that Debian/Ubuntu ship (without that, an
-`apt-get install` halfway through hangs forever with no error, waiting for a key
-that never arrives through `pct exec`), and they install Node.js 20+ themselves
-if the container does not have it (a bare LXC template never does) so the
-dashboard can be built.
+The install does not need you there. `install.sh` and `bootstrap-lxc.sh` silence
+the `needrestart` dialog of Debian/Ubuntu, which would leave `apt-get install`
+hanging for a key that never arrives through `pct exec`, and they install
+Node.js 20+ if the container does not have it, so the dashboard can be built.
 
-**The only setting that really matters:** `BRIDGE` (default `vmbr0`) must be a
-bridge connected to your physical LAN, not NAT or an isolated SDN zone — the ARP
-scan only discovers what is on its own L2 segment. That is decided when the
-container is created; it cannot be fixed from inside afterwards.
+**Check `BRIDGE` before creating the container** (default `vmbr0`). It must be a
+bridge connected to your physical LAN, not NAT or an isolated SDN zone, because
+the ARP scan only discovers what is on its own L2 segment. It cannot be fixed
+from inside the container afterwards.
 
 If you already have a Linux CT/VM (with a properly connected network) and only
 want the install part, `bootstrap-lxc.sh` on its own is enough, run as root
@@ -553,11 +542,9 @@ With the dashboard built, the API **and** the web UI are served on the same port
 
 ### Error messages
 
-Every API error response arrives as JSON `{"detail": "..."}` with a readable
-message, and the dashboard shows that text directly in a
-toast — never a bare code. An unexpected server error is caught globally and
-turned into a `500` with a readable `detail`; the technical detail (traceback)
-stays in the NetScan log, not in the client.
+API errors arrive as JSON `{"detail": "..."}` with a readable message, which the
+dashboard shows in a toast. An unexpected server error returns a `500` with its
+`detail`; the traceback stays in the NetScan log.
 
 | Code | Meaning | What to check |
 |---|---|---|
@@ -656,8 +643,8 @@ NetScan is released under **GPL-2.0-or-later** (required by scapy,
 GPL-2.0-only). The imported dependencies are compatible (MIT/BSD/Apache/LGPL).
 The GPL/AGPL/NPSL tools (nmap, RustScan, masscan, nuclei, whatweb, testssl.sh)
 **are not distributed**: they are invoked as external processes when installed
-("mere aggregation"), and each feature degrades gracefully if the tool is
-missing. Full attribution in [NOTICE](NOTICE).
+("mere aggregation"), and without them NetScan skips that feature. Full
+attribution in [NOTICE](NOTICE).
 
 ## Contributing
 
