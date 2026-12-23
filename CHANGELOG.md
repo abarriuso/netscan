@@ -163,6 +163,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   en Latin-1, un banner). Ahora se sustituye, también en `ping`, `arp`,
   `ip neigh`, `route` y `traceroute`, y `testssl.sh` ya no pierde todos sus
   hallazgos por uno de esos bytes.
+- `scripts/verify-nuclei.ps1` en Windows PowerShell 5.1: con el zip correcto
+  decía a la vez MATCH y NO MATCH, y con uno alterado no decía nada. Una raya
+  larga en los mensajes cerraba la cadena antes de tiempo.
 - Fingerprint HTTP/TLS perdido en routers con TLS antiguo y en proxies con SNI
   estricto; Proxmox (8006) no estaba entre los puertos comunes.
 - El propio host no aparecía en el inventario; el DNS inverso bloqueaba ~5 s
