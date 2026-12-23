@@ -4,8 +4,10 @@ Copyright (C) 2026 The NetScan contributors.
 SPDX-License-Identifier: GPL-2.0-or-later
 """
 
+import pytest
+
 from netscan.config import ScanDefaults
-from netscan.models import HttpInfo
+from netscan.models import HttpInfo, PortInfo
 from netscan.scanner import engine
 
 
@@ -78,10 +80,28 @@ def test_one_failing_host_does_not_abort_scan(monkeypatch):
     assert result.devices[0].ip == "192.168.1.10"
 
 
+@pytest.mark.parametrize(
+    ("swept", "built_in", "ports", "all_probed"),
+    [
+        ([22, 31337], [], [22, 31337], True),
+        ([], [], [], True),
+        ([], [22], [22], False),  # RustScan missed 22: its sweep proves nothing
+        (None, [22], [22], False),  # it did not run to the end
+    ],
+)
+def test_rustscan_sweep_marks_every_port_as_probed(monkeypatch, swept, built_in, ports, all_probed):
+    _patch_common(monkeypatch, tools_available={"rustscan": True})
+    monkeypatch.setattr(engine.tools, "rustscan_ports", lambda ip: swept)
+    monkeypatch.setattr(
+        engine.enrich, "scan_ports", lambda ip, scope, workers, timeout: [PortInfo(port=p) for p in built_in]
+    )
+    result = engine.run_scan(cfg=_cfg(use_rustscan=True), network="192.168.1.0/24")
+    assert [p.port for p in result.devices[0].open_ports] == ports
+    assert result.devices[0].all_ports_probed is all_probed
+
+
 def test_nuclei_target_cap(monkeypatch):
     _patch_common(monkeypatch, tools_available={"nuclei": True})
-    from netscan.models import PortInfo
-
     monkeypatch.setattr(
         engine.enrich,
         "scan_ports",
@@ -105,7 +125,5 @@ def test_nuclei_target_cap(monkeypatch):
 
 def test_invalid_network_raises(monkeypatch):
     _patch_common(monkeypatch)
-    import pytest
-
     with pytest.raises(ValueError):
         engine.run_scan(cfg=_cfg(), network="not-a-cidr")

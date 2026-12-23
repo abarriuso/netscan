@@ -162,16 +162,20 @@ RUSTSCAN_BATCH = 1000
 _rustscan_slot = threading.Semaphore(1)
 
 
-def rustscan_ports(ip: str, timeout: int = 60) -> list[int]:
-    """Fast full-range port discovery with RustScan (``-g`` greppable output)."""
+def rustscan_ports(ip: str, timeout: int = 60) -> list[int] | None:
+    """Fast full-range port discovery with RustScan (``-g`` greppable output).
+
+    None means it did not run to the end (missing, timeout, error); [] means
+    it swept every port and none answered.
+    """
     with _rustscan_slot:
         out = run_tool(
             "rustscan",
             ["-a", ip, "-g", "-b", str(RUSTSCAN_BATCH), "--ulimit", str(RUSTSCAN_BATCH + 500)],
             timeout,
         )
-    if not out:
-        return []
+    if out is None:
+        return None
     for line in out.splitlines():
         if "->" in line:
             try:

@@ -155,7 +155,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   puntuaba 0. Ahora se mide por handshake TCP o se muestra "—".
 - Throughput: incluía conexión/TLS en el tiempo y subestimaba el ancho de banda.
 - Velocidad de enlace tomada de un adaptador virtual (Hyper-V) en vez del real.
-- Puertos cerrados que nunca desaparecían del inventario.
+- Puertos cerrados que nunca desaparecían del inventario, también los que solo
+  había encontrado RustScan: barre los 65535, pero el inventario solo daba por
+  cerrados los de la lista del escaneo.
 - Un byte que no es UTF-8 en la salida de una herramienta externa terminaba el
   escaneo: WhatWeb, nmap y las demás repiten lo que manda cada equipo (un título
   en Latin-1, un banner). Ahora se sustituye, también en `ping`, `arp`,

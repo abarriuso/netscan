@@ -72,6 +72,9 @@ class Device(BaseModel):
     mdns_services: list[str] = Field(default_factory=list)
     http: list[HttpInfo] = Field(default_factory=list)
     metrics: DeviceMetrics | None = None
+    # Every TCP port was probed this pass, not just ScanResult.ports_scanned
+    # (RustScan sweeps the full range).
+    all_ports_probed: bool = False
     # Other MACs that answered ARP for this same IP (IP conflict / spoofing)
     conflict_macs: list[str] = Field(default_factory=list)
     # Inventory state, filled by the persistence layer
@@ -109,7 +112,8 @@ class ScanResult(BaseModel):
     gateway_ip: str = ""
     gateway_mac: str = ""
     # TCP ports probed on every host this pass (empty = no port stage). The
-    # inventory only treats a port as *closed* if it was in this set.
+    # inventory only treats a port as *closed* if it was in this set, or if
+    # the host had all of them probed (Device.all_ports_probed).
     ports_scanned: list[int] = Field(default_factory=list)
     # Stages that did not run and why ("nuclei: not installed", ...)
     skipped: list[str] = Field(default_factory=list)

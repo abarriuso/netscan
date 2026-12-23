@@ -77,8 +77,10 @@ def test_rustscan_parse(monkeypatch):
     assert tools.rustscan_ports("192.168.1.1") == [22, 80, 443, 8006]
 
 
-def test_rustscan_no_output(monkeypatch):
+def test_rustscan_tells_a_failed_run_from_an_empty_sweep(monkeypatch):
     monkeypatch.setattr(tools, "run_tool", lambda b, a, timeout=0: None)
+    assert tools.rustscan_ports("192.168.1.1") is None
+    monkeypatch.setattr(tools, "run_tool", lambda b, a, timeout=0: "")
     assert tools.rustscan_ports("192.168.1.1") == []
 
 
