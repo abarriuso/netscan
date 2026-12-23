@@ -192,18 +192,16 @@ def _token_matches(provided: str, token: str) -> bool:
     return secrets.compare_digest(provided.encode(), token.encode())
 
 
-def _token_ok(headers, token: str) -> bool:
-    """Check X-API-Key / Bearer against the configured token (timing-safe)."""
-    return _token_matches(_offered_token(headers), token)
-
-
-# Basic brute-force throttle for the auth endpoints: a handful of failed
-# attempts per client IP within a short window trips a 429 cooldown. This is
-# an in-memory, single-process limiter — good enough for a homelab box, not
-# a substitute for a real WAF/reverse-proxy rate limiter under heavier load.
-# Only a wrong token counts as an attempt: a request carrying none (the
-# dashboard's first load, before the token dialog) guesses nothing, and
-# counting those locked the browser out before the user had typed a thing.
+# Basic brute-force throttle: _AUTH_FAIL_MAX different wrong tokens from one
+# client IP within the window trip a 429 cooldown. This is an in-memory,
+# single-process limiter — good enough for a homelab box, not a substitute for
+# a real WAF/reverse-proxy rate limiter under heavier load.
+# The cooldown refuses the right token too: when that one got through, a
+# guesser only had to ignore the 429s and keep going until a 200 came back.
+# Only new guesses count. A request with no token (the dashboard's first load,
+# before the token dialog) guesses nothing, and neither does a browser or a
+# Prometheus repeating the token it had before a change; counting those would
+# lock users out of their own server.
 _AUTH_FAIL_WINDOW_S = 60.0
 _AUTH_FAIL_MAX = 10
 
@@ -213,14 +211,22 @@ def _client_ip(request_or_ws) -> str:
     return client.host if client else "unknown"
 
 
-def _rate_limited(state: AppState, client_ip: str) -> bool:
-    """Record a failed-auth attempt for ``client_ip``; True if now throttled."""
-    now = time.time()
-    bucket = state.auth_failures[client_ip]
-    bucket.append(now)
-    while bucket and now - bucket[0] > _AUTH_FAIL_WINDOW_S:
-        bucket.popleft()
-    return len(bucket) > _AUTH_FAIL_MAX
+def _check_token(state: AppState, client_ip: str, offered: str) -> int:
+    """200 = go ahead, 401 = wrong or missing token, 429 = client in cooldown."""
+    token = state.settings.api_token
+    if not token:
+        return 200
+    if not offered:
+        return 401
+    now = time.monotonic()
+    failures = {k: t for k, t in state.auth_failures.items() if now - t < _AUTH_FAIL_WINDOW_S}
+    state.auth_failures = failures
+    if sum(ip == client_ip for ip, _ in failures) >= _AUTH_FAIL_MAX:
+        return 429
+    if _token_matches(offered, token):
+        return 200
+    failures.setdefault((client_ip, hash(offered)), now)
+    return 401
 
 
 # Integration logos are the only /api route served without a token (they're
@@ -560,7 +566,6 @@ def create_app() -> FastAPI:
         dashboard terminal."""
         state = get_state()
         state.requests_served += 1
-        token = state.settings.api_token
         # Static assets and the SPA shell stay reachable without a token so the
         # dashboard can load and then prompt for it on the first API call.
         # Reading an integration logo is exempted too: it's rendered via plain
@@ -576,15 +581,17 @@ def create_app() -> FastAPI:
             return JSONResponse(status_code=403, content={"detail": refused})
         public_logo = request.method in ("GET", "HEAD") and _PUBLIC_LOGO_RE.fullmatch(path)
         needs_auth = (path.startswith(("/api", "/ws")) or path == "/metrics") and not public_logo
-        if token and needs_auth and not _token_ok(request.headers, token):
-            client_ip = _client_ip(request)
+        client_ip = _client_ip(request)
+        auth = _check_token(state, client_ip, _offered_token(request.headers)) if needs_auth else 200
+        if auth == 429:
+            emit("api", f"{request.method} {path} → 429 (too many wrong tokens) from {client_ip}", "warning")
+            return JSONResponse(
+                status_code=429,
+                content={"detail": "Too many wrong API tokens from this address. Try again in a minute"},
+                headers={"Retry-After": str(int(_AUTH_FAIL_WINDOW_S))},
+            )
+        if auth == 401:
             emit("api", f"{request.method} {path} → 401 (bad or missing token) from {client_ip}", "warning")
-            if _offered_token(request.headers) and _rate_limited(state, client_ip):
-                return JSONResponse(
-                    status_code=429,
-                    content={"detail": "Too many failed authentication attempts"},
-                    headers={"Retry-After": str(int(_AUTH_FAIL_WINDOW_S))},
-                )
             return JSONResponse(status_code=401, content={"detail": "Invalid or missing API token"})
         start = time.perf_counter()
         response = await call_next(request)
@@ -602,7 +609,7 @@ def create_app() -> FastAPI:
                 status=response.status_code,
                 ms=round(elapsed, 2),
                 bytes=int(size) if size else None,
-                client=_client_ip(request),
+                client=client_ip,
             )
         return response
 
@@ -689,16 +696,12 @@ def create_app() -> FastAPI:
     @app.websocket("/ws/progress")
     async def ws_progress(ws: WebSocket) -> None:
         state = get_state()
-        token = state.settings.api_token
         if _request_guard(state, "WEBSOCKET", ws.headers):
             await ws.close(code=4403)
             return
-        offered = ws.query_params.get("token", "")
-        if token and not _token_matches(offered, token):
-            if offered and _rate_limited(state, _client_ip(ws)):
-                await ws.close(code=4429)
-            else:
-                await ws.close(code=4401)
+        auth = _check_token(state, _client_ip(ws), ws.query_params.get("token", ""))
+        if auth != 200:
+            await ws.close(code=4429 if auth == 429 else 4401)
             return
         await ws.accept()
         queue: asyncio.Queue = asyncio.Queue(maxsize=100)

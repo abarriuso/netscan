@@ -66,9 +66,8 @@ const authListeners = new Set<AuthListener>()
 let pendingAuth: Promise<void> | null = null
 let resolvePending: (() => void) | null = null
 // The token value ('' = none) the server last turned down. While the saved
-// token is still that one, sending it again can only fail — and each failure
-// counts against the server's brute-force limiter — so requests wait for a
-// new token instead.
+// token is still that one, sending it again can only fail, so requests wait
+// for a new token instead.
 let rejectedToken: string | null = null
 // The user chose "Not now" for the rejected token: stop reopening the dialog
 // and fail requests locally until they save a token (header key button).
@@ -140,7 +139,7 @@ export function tokenRejected(): boolean {
   return rejectedToken !== null && rejectedToken === currentToken()
 }
 
-/** Record that the server turned down `token` (a 401/429 for it). Ignored
+/** Record that the server turned down `token` (a 401 for it). Ignored
  *  when a newer token was saved while that request was in flight. */
 export function markTokenRejected(token: string): void {
   if (token !== currentToken()) return
@@ -251,8 +250,9 @@ function authRequiredError(path: string): Error {
  *  replaced while the request was in flight. A slow or stalled server
  *  answers the requests sent before the user typed the token only after it
  *  was saved; treating those late 401s as "bad token" reopened the dialog
- *  right after a correct one was entered. A 429 is the server's limiter on
- *  failed tokens, so it counts as a rejection too. */
+ *  right after a correct one was entered. A 429 says nothing about the token:
+ *  the server is refusing every token from this address for a minute, so it
+ *  is reported like any other error and the next poll tries again. */
 async function authorized(
   method: string,
   path: string,
@@ -267,7 +267,7 @@ async function authorized(
       continue
     }
     const resp = await traced(method, path, init(authHeaders(token)))
-    if (resp.status !== 401 && resp.status !== 429) return resp
+    if (resp.status !== 401) return resp
     markTokenRejected(token)
   }
 }

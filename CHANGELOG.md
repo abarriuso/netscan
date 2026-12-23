@@ -71,6 +71,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   bloquean la IP) y un token con caracteres no ASCII da 401 en vez de 500.
 
 ### Seguridad
+- **El límite de intentos con el token ya bloquea.** Tras 10 tokens incorrectos
+  distintos en un minuto, esa dirección recibe 429 también con el correcto hasta
+  que pase el minuto. Antes el correcto entraba siempre, así que bastaba con
+  ignorar los 429 y seguir probando. Repetir un token incorrecto cuenta una sola
+  vez: un navegador o un Prometheus con el token antiguo no bloquea a nadie. El
+  dashboard ya no toma el 429 por un token rechazado: enseña el aviso y vuelve a
+  intentarlo. Los equipos que llegan al servidor desde una misma dirección
+  comparten la cuenta.
 - **Solo es pública la lectura del logo de una integración.** La excepción
   para `<img src>` abarcaba cualquier `GET` de una ruta terminada en `/logo`;
   ahora solo `GET`/`HEAD` de `/api/settings/integrations/<id>/logo`. Los logos

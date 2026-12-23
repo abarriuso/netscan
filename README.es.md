@@ -575,7 +575,7 @@ técnico (traza) queda en el log de NetScan, no en el cliente.
 | `413` | Fichero demasiado grande (ej. logo de integración) | El logo no puede superar 2 MB |
 | `415` | Tipo de contenido no soportado | Sube PNG/JPG/SVG para el logo |
 | `422` | Validación de campos fallida | El `detail` lista qué campo falla |
-| `429` | Demasiadas peticiones | Baja la frecuencia de sondeo o espera |
+| `429` | Diez tokens incorrectos distintos desde tu dirección en un minuto | Espera un minuto; hasta entonces tampoco se acepta el correcto |
 | `500` | Error interno no controlado | Revisa los logs de NetScan (ver abajo) |
 
 ## Resolución de problemas
