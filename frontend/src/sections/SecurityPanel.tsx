@@ -13,7 +13,7 @@ import { useI18n } from '@/i18n/context'
 export function RiskBadge({ score, level }: { score: number; level: RiskLevel }) {
   const { t } = useI18n()
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs tabular-nums ${LEVEL_STYLE[level].badge}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap text-[13px] tabular-nums ${LEVEL_STYLE[level].text}`}>
       {score} · {t('riskLevel', level)}
     </span>
   )
@@ -21,15 +21,15 @@ export function RiskBadge({ score, level }: { score: number; level: RiskLevel })
 
 export function FactorList({ device }: { device: Pick<SecurityDevice, 'factors'> }) {
   const { t } = useI18n()
-  if (!device.factors.length) return <p className="font-mono text-xs text-ok">{t('secNoFactors')}</p>
+  if (!device.factors.length) return <p className="tabular-nums text-xs text-foreground">{t('secNoFactors')}</p>
   return (
     <ul className="space-y-1.5">
       {device.factors.map((f) => (
-        <li key={f.id} className="grid grid-cols-[46px_1fr] gap-2 border-l border-white/10 pl-3 text-xs">
-          <span className={`font-mono font-bold tabular-nums ${LEVEL_STYLE[f.severity].text}`}>+{f.points}</span>
+        <li key={f.id} className="grid grid-cols-[46px_1fr] gap-2 text-xs">
+          <span className={`tabular-nums ${LEVEL_STYLE[f.severity].text}`}>+{f.points}</span>
           <span>
             <span className="font-medium">{t('riskTitle', f.id, f.title)}</span>
-            {f.evidence && <span className="block font-mono text-[11px] text-muted-foreground">{f.evidence}</span>}
+            {f.evidence && <span className="block tabular-nums text-[11px] text-muted-foreground">{f.evidence}</span>}
             {f.remediation && <span className="block text-[11px] text-primary">→ {t('riskFix', f.id, f.remediation)}</span>}
           </span>
         </li>
@@ -53,7 +53,7 @@ function DeviceRow({ d }: { d: SecurityDevice }) {
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium">{d.name}</span>
           <span className="block text-[11.5px] text-muted-foreground">
-            <span className="font-mono">{d.ip}</span> · {d.vendor || '—'} · {t('role', d.role)}
+            <span className="tabular-nums">{d.ip}</span> · {d.vendor || '—'} · {t('role', d.role)}
             {!d.trusted && <span className="ml-1 text-warn">· {t('secUntrusted')}</span>}
           </span>
         </span>
@@ -94,14 +94,14 @@ export default function SecurityPanel() {
           sub={s?.avg_score != null ? t('secAvgScore', s.avg_score) : undefined}
         />
         {(['critical', 'high', 'medium', 'low'] as RiskLevel[]).map((lvl) => (
-          <SecStat key={lvl} label={t('riskLevel', lvl)} value={String(s?.by_level[lvl] ?? 0)} cls={LEVEL_STYLE[lvl].text} />
+          <SecStat key={lvl} label={t('riskLevel', lvl)} value={String(s?.by_level[lvl] ?? 0)} cls={s?.by_level[lvl] ? LEVEL_STYLE[lvl].text : 'text-muted-foreground'} />
         ))}
-        <SecStat label={t('secUntrustedN')} value={String(s?.untrusted ?? 0)} cls={s?.untrusted ? 'text-warn' : 'text-ok'} />
+        <SecStat label={t('secUntrustedN')} value={String(s?.untrusted ?? 0)} cls={s?.untrusted ? 'text-warn' : ''} />
         <SecStat label={t('secRandomMacs')} value={String(s?.randomized_macs ?? 0)} />
         <SecStat
           label={t('secCertsExpiring')}
           value={String(s?.certs_expiring_30d ?? 0)}
-          cls={s?.certs_expiring_30d ? 'text-warn' : 'text-ok'}
+          cls={s?.certs_expiring_30d ? 'text-warn' : 'text-foreground'}
           sub={t('secCertsTotal', s?.certificates ?? 0)}
         />
       </div>
@@ -124,13 +124,13 @@ export default function SecurityPanel() {
                   {data.gateway.history.length ? (
                     <ShieldAlert className="h-4 w-4 text-destructive" />
                   ) : (
-                    <ShieldCheck className="h-4 w-4 text-ok" />
+                    <ShieldCheck className="h-4 w-4 text-foreground" />
                   )}
                   {data.gateway.ip} → {data.gateway.mac || '?'}
                 </p>
                 <p className="text-xs leading-relaxed text-muted-foreground">{t('secGatewayHint')}</p>
                 {data.gateway.history.map((h) => (
-                  <p key={h.at} className="border-l-2 border-destructive/70 pl-2 text-destructive">
+                  <p key={h.at} className="text-destructive">
                     {new Date(h.at).toLocaleString(locale)} — {h.detail}
                   </p>
                 ))}
@@ -139,7 +139,7 @@ export default function SecurityPanel() {
               <p className="text-sm text-muted-foreground">{t('liveNoGateway')}</p>
             )}
             {(data?.conflicts ?? []).map((c) => (
-              <p key={c.ip} className="mt-2 border-l-2 border-destructive/70 pl-2 font-mono text-xs text-destructive">
+              <p key={c.ip} className="mt-2 tabular-nums text-xs text-destructive">
                 {t('secConflict', c.ip, c.macs.join(', '))}
               </p>
             ))}
@@ -147,9 +147,9 @@ export default function SecurityPanel() {
 
           <GlassPanel title={t('secExposure')} meta={t('secExposureMeta')}>
             {(data?.exposure ?? []).length === 0 ? (
-              <p className="font-mono text-xs text-ok">{t('secNoExposure')}</p>
+              <p className="tabular-nums text-xs text-foreground">{t('secNoExposure')}</p>
             ) : (
-              <ul className="font-mono text-[13px]">
+              <ul className="tabular-nums text-[13px]">
                 {data!.exposure.map((e) => (
                   <li key={e.port} className="flex justify-between border-b border-white/[0.06] py-2">
                     <span>{e.port}/tcp</span>
@@ -180,11 +180,11 @@ export default function SecurityPanel() {
               <tbody>
                 {data!.certificates.map((c) => {
                   const days = c.days_remaining
-                  const cls = days == null ? '' : days < 0 ? 'text-destructive' : days < 30 ? 'text-warn' : 'text-ok'
+                  const cls = days == null ? '' : days < 0 ? 'text-destructive' : days < 30 ? 'text-warn' : 'text-foreground'
                   return (
                     <tr key={c.url} className="border-b border-white/[0.045]">
                       <td className="py-2.5">
-                        <a href={c.url} target="_blank" rel="noreferrer" className="font-mono text-xs hover:text-primary">
+                        <a href={c.url} target="_blank" rel="noreferrer" className="tabular-nums text-xs hover:text-primary">
                           {c.url.replace(/^https:\/\//, '')}
                         </a>
                       </td>
@@ -211,12 +211,12 @@ export default function SecurityPanel() {
           <div className="-mt-2">
             {data!.findings.map((f, i) => (
               <div key={i} className="flex items-center gap-3 border-b border-white/[0.06] py-2.5 text-[13px]">
-                <span className={`rounded-full border px-2 py-0.5 text-[11px] ${LEVEL_STYLE[(['low', 'medium', 'high', 'critical'].includes(f.severity) ? f.severity : 'info') as RiskLevel].badge}`}>
+                <span className={`inline-block shrink-0 text-xs first-letter:uppercase ${LEVEL_STYLE[(['low', 'medium', 'high', 'critical'].includes(f.severity) ? f.severity : 'info') as RiskLevel].text}`}>
                   {f.severity}
                 </span>
-                {f.tool && <span className="font-mono text-[10.5px] text-muted-foreground">{f.tool}</span>}
+                {f.tool && <span className="tabular-nums text-[10.5px] text-muted-foreground">{f.tool}</span>}
                 <span className="truncate">{f.name || f.template}</span>
-                <span className="ml-auto truncate font-mono text-[11px] text-muted-foreground">{f.matched_at}</span>
+                <span className="ml-auto truncate tabular-nums text-[11px] text-muted-foreground">{f.matched_at}</span>
               </div>
             ))}
           </div>

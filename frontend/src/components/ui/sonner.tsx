@@ -21,6 +21,12 @@ const Toaster = ({ ...props }: ToasterProps) => (
       error: <OctagonXIcon className="size-4" />,
       loading: <Loader2Icon className="size-4 animate-spin" />,
     }}
+    toastOptions={{
+      classNames: {
+        error: '[&_[data-icon]]:text-destructive',
+        warning: '[&_[data-icon]]:text-warn',
+      },
+    }}
     style={
       {
         "--normal-bg": "rgb(var(--popover))",

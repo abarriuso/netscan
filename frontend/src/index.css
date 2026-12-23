@@ -12,8 +12,9 @@
    * The page is a black room and the network is the only thing lit in it:
    *   1. Black, not grey. Things sit on the page, set apart by space and
    *      hairlines; there are almost no boxes and no shadows.
-   *   2. One light: the cyan the project has always had. Green, amber and red
-   *      keep fixed roles (ok, warning, failure) and are never decoration.
+   *   2. One light: the cyan the project has always had, for what is alive or
+   *      active. Amber means look at it, red means failure. Everything else,
+   *      "all fine" included, is white and grey.
    *   3. Geist for words, Geist Mono only for literal strings (IPs, MACs,
    *      ports, commands). Labels are sentence case, never shouted.
    *   4. Big figures are thin and large; small text is never dimmer than
@@ -49,21 +50,12 @@
     --input: 44 51 62;
     --ring: 45 226 230;
     --radius: 0.375rem;
-    --ok: 74 222 160;
     --warn: 255 196 77;
 
     /* Literal colors for SVG/canvas/WebGL, where rgb(var()) can't be used. */
     --accent-cyan: #2de2e6;
     --accent-cyan-deep: #0b6f78;
-    --accent-sky: #5cc8ff;
-    --accent-teal: #2dd4bf;
-    --accent-amber: #ffc44d;
-    --accent-green: #4adea0;
     --accent-slate: #8e98a6;
-    /* Older names, still read by a few charts. */
-    --teal: #2de2e6;
-    --sky: #5cc8ff;
-    --accent-magenta: #ff2fb9;
 
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --hairline: rgb(255 255 255 / 0.07);

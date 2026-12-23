@@ -43,7 +43,6 @@ export default function StatCards({ refreshKey }: { refreshKey: number }) {
           value={<AnimatedNumber value={data?.devices_online ?? 0} />}
           unit={`/ ${data?.devices_total ?? 0}`}
           sub={newDevices > 0 ? t('kpiNew24h', newDevices) : t('kpiNoNew24h')}
-          tone={newDevices > 0 ? 'warn' : undefined}
         />
         <Figure
           label={t('kpiUntrusted')}
@@ -55,13 +54,12 @@ export default function StatCards({ refreshKey }: { refreshKey: number }) {
           label={t('kpiUnread')}
           value={<AnimatedNumber value={unread} />}
           sub={unread > 0 ? t('actionNeeded') : t('allQuiet')}
-          tone={unread > 0 ? 'bad' : 'good'}
+          tone={unread > 0 ? 'warn' : 'good'}
         />
         <Figure
           label={t('kpiQuality')}
           value={m?.avg_quality != null ? <AnimatedNumber value={m.avg_quality} /> : '—'}
           unit={m?.avg_quality != null ? '/100' : undefined}
-          valueClassName={m?.avg_quality != null ? 'text-primary' : undefined}
           sub={worst != null ? t('kpiWorst', worst, m?.devices_measured ?? 0) : t('noData')}
           tone={worst == null ? undefined : worst >= 80 ? 'good' : worst >= 50 ? 'warn' : 'bad'}
           title={t('kpiQualityHint')}

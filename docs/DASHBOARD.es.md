@@ -118,8 +118,8 @@ Es la pestaña de la captura del principio de este README.
 
 - **Radar de latencia**: el gateway en el centro; cada equipo a una distancia
   igual a su RTT en vivo en escala logarítmica (anillos en 0,5 / 1 / 5 / 20 /
-  100 ms). Sector y color = rol, tamaño del nodo = puertos abiertos, anillo
-  pulsante = riesgo alto/crítico, punto rojo = no confiable, discontinuo =
+  100 ms). Sector e icono = rol, tamaño del nodo = puertos abiertos, anillo
+  pulsante = riesgo alto/crítico, punto ámbar = no confiable, discontinuo =
   desconectado. Arrastra para mover, rueda para hacer zoom, etiquetas por
   nombre, IP o ninguna; clic en un nodo para su perfil.
 - **Mapa de direcciones IP** de la subred escaneada: cada dirección coloreada

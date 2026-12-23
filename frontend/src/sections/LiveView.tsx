@@ -9,7 +9,7 @@ import UptimeBoard from './UptimeBoard'
 import { useI18n } from '@/i18n/context'
 import type { LivePoint } from '@/types'
 
-const TONE = { ok: 'text-ok', warn: 'text-warn', bad: 'text-destructive', none: '' }
+const TONE = { ok: '', warn: 'text-warn', bad: 'text-destructive', none: '' }
 const GRID = 'grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-3 xl:grid-cols-6'
 
 /** A figure in milliseconds: the number large, "ms" small beside it. */
@@ -53,7 +53,7 @@ function LatencyChart2D({ series }: { series: LivePoint[] }) {
           <XAxis
             dataKey="t"
             tickFormatter={fmtClock}
-            tick={{ fill: 'rgba(232,236,240,0.6)', fontSize: 11, fontFamily: 'Geist Mono Variable, monospace' }}
+            tick={{ fill: 'rgba(232,236,240,0.6)', fontSize: 11, fontFamily: 'Geist Variable, sans-serif' }}
             tickLine={false}
             axisLine={false}
             minTickGap={60}
@@ -61,7 +61,7 @@ function LatencyChart2D({ series }: { series: LivePoint[] }) {
           <YAxis
             yAxisId="ms"
             width={52}
-            tick={{ fill: 'rgba(232,236,240,0.6)', fontSize: 11, fontFamily: 'Geist Mono Variable, monospace' }}
+            tick={{ fill: 'rgba(232,236,240,0.6)', fontSize: 11, fontFamily: 'Geist Variable, sans-serif' }}
             tickFormatter={(v: number) => `${v} ms`}
             tickLine={false}
             axisLine={false}
@@ -74,7 +74,7 @@ function LatencyChart2D({ series }: { series: LivePoint[] }) {
               border: '1px solid rgba(255,255,255,0.1)',
               borderRadius: 6,
               fontSize: 12,
-              fontFamily: 'Geist Mono Variable, monospace',
+              fontFamily: 'Geist Variable, sans-serif',
             }}
             labelStyle={{ color: 'rgba(233,236,241,0.6)' }}
             labelFormatter={(v) => fmtClock(String(v))}
@@ -82,7 +82,7 @@ function LatencyChart2D({ series }: { series: LivePoint[] }) {
               name === t('liveAnsweringShort') ? [String(val), name] : [fmtMs(Number(val)), name]
             }
           />
-          <Legend wrapperStyle={{ fontSize: 11, fontFamily: 'Geist Mono Variable, monospace' }} iconType="plainline" />
+          <Legend wrapperStyle={{ fontSize: 11, fontFamily: 'Geist Variable, sans-serif' }} iconType="plainline" />
           <Area
             yAxisId="ms"
             type="monotone"
@@ -96,8 +96,8 @@ function LatencyChart2D({ series }: { series: LivePoint[] }) {
             connectNulls
           />
           <Line yAxisId="ms" type="monotone" dataKey="gateway_ms" name={t('liveGateway')} stroke="#d8e6f0" strokeWidth={1.5} dot={false} isAnimationActive={false} connectNulls />
-          <Line yAxisId="ms" type="monotone" dataKey="wan_ms" name={t('liveWan')} stroke="#ffc44d" strokeWidth={1.5} dot={false} isAnimationActive={false} connectNulls />
-          <Line yAxisId="n" type="stepAfter" dataKey="online" name={t('liveAnsweringShort')} stroke="#36e09e" strokeOpacity={0.6} strokeDasharray="3 3" strokeWidth={1} dot={false} isAnimationActive={false} />
+          <Line yAxisId="ms" type="monotone" dataKey="wan_ms" name={t('liveWan')} stroke="#8e98a6" strokeWidth={1.5} dot={false} isAnimationActive={false} connectNulls />
+          <Line yAxisId="n" type="stepAfter" dataKey="online" name={t('liveAnsweringShort')} stroke="#5b6573" strokeOpacity={0.6} strokeDasharray="3 3" strokeWidth={1} dot={false} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>
     </div>
@@ -134,7 +134,6 @@ export default function LiveView() {
             value={snap?.online ?? 0}
             unit={`/ ${snap?.total ?? 0}`}
             sub={t('liveAnswering', last?.online ?? 0)}
-            valueClassName={snap && snap.online < snap.total ? 'text-warn' : undefined}
           />
           <MsFigure label={t('liveLanAvg')} ms={last?.latency_ms} sub={t('liveLanAvgSub')} tone={TONE[rttTone(last?.latency_ms)]} accent />
           <MsFigure label={t('liveGateway')} ms={last?.gateway_ms} sub={snap?.gateway_ip ?? t('liveNoGateway')} tone={TONE[rttTone(last?.gateway_ms)]} />
@@ -142,7 +141,7 @@ export default function LiveView() {
             label={t('liveWan')}
             ms={last?.wan_ms}
             sub={snap?.wan_targets?.length ? snap.wan_targets.join(' · ') : t('liveNoWan')}
-            tone={last?.wan_ms == null ? 'text-destructive' : last.wan_ms < 40 ? 'text-ok' : 'text-warn'}
+            tone={last?.wan_ms == null ? 'text-destructive' : last.wan_ms < 40 ? '' : 'text-warn'}
           />
           <Figure
             label={t('liveWanLoss')}

@@ -91,8 +91,12 @@ export default function Header({ onScanDone, onNavigate }: { onScanDone: () => v
   const toastedStage = useRef<string | null>(null)
   useEffect(() => {
     if (progress.stage === toastedStage.current) return
+    const before = toastedStage.current
     toastedStage.current = progress.stage
     if (progress.stage === 'done') {
+      // On page load the server reports the last scan as 'done': only a scan
+      // seen running here is news.
+      if (before === null || before === 'idle') return
       onScanDone()
       toast.success(t('scanDone'), { description: t('scanDoneDesc', fmtElapsed(elapsed)) })
     } else if (progress.stage.startsWith('error')) {
@@ -158,9 +162,9 @@ export default function Header({ onScanDone, onNavigate }: { onScanDone: () => v
             title={runtime.privileged ? t('modeArpTitle') : t('modeSweepTitle')}
             className="ml-2 hidden items-center gap-1.5 text-xs text-muted-foreground md:flex"
           >
-            <i className={`h-1.5 w-1.5 rounded-full ${runtime.privileged ? 'bg-ok' : 'bg-warn'}`} />
+            <i className={`h-1.5 w-1.5 rounded-full ${runtime.privileged ? 'bg-primary' : 'bg-warn'}`} />
             {runtime.privileged ? t('modeArp') : t('modeSweep')}
-            <span className="font-mono text-[11px] text-muted-foreground/80">ICMP {runtime.icmp_backend}</span>
+            <span className="tabular-nums text-[11px] text-muted-foreground/80">ICMP {runtime.icmp_backend}</span>
           </span>
         )}
       </div>
@@ -203,7 +207,7 @@ export default function Header({ onScanDone, onNavigate }: { onScanDone: () => v
               <button
                 onClick={() => onNavigate?.('live')}
                 title={lastScanLine.msg}
-                className="truncate text-left font-mono text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+                className="truncate text-left tabular-nums text-[11px] text-muted-foreground transition-colors hover:text-foreground"
               >
                 <span className="text-primary/80">{lastScanLine.source}</span> {lastScanLine.msg}
               </button>
@@ -213,9 +217,9 @@ export default function Header({ onScanDone, onNavigate }: { onScanDone: () => v
 
         <span
           title={apiUp ? t(`stream_${stream}` as const) : t('apiDown')}
-          className={`flex items-center gap-2 text-xs font-medium ${connected ? (stream === 'live' ? 'text-ok' : 'text-warn') : 'text-destructive'}`}
+          className={`flex items-center gap-2 text-xs font-medium ${connected ? (stream === 'live' ? 'text-foreground' : 'text-warn') : 'text-destructive'}`}
         >
-          <span className={`h-1.5 w-1.5 rounded-full bg-current ${connected ? 'pulse-dot' : ''}`} />
+          <span className={`h-1.5 w-1.5 rounded-full ${connected && stream === 'live' ? 'bg-primary text-primary' : 'bg-current'} ${connected ? 'pulse-dot' : ''}`} />
           {connected ? (stream === 'live' ? 'Live' : 'Polling') : 'Offline'}
         </span>
 
@@ -242,7 +246,7 @@ export default function Header({ onScanDone, onNavigate }: { onScanDone: () => v
             <button
               data-tour="scan"
               disabled={scanning}
-              className="press flex h-9 items-center gap-2 rounded-md bg-primary pl-3.5 pr-2.5 text-[13px] font-semibold text-primary-foreground shadow-[0_0_24px_-6px_rgb(45_226_230/0.6)] transition-[filter,box-shadow] hover:brightness-110 hover:shadow-[0_0_32px_-4px_rgb(45_226_230/0.75)] disabled:opacity-50 disabled:shadow-none"
+              className="press flex h-9 items-center gap-2 rounded-md bg-primary pl-3.5 pr-2.5 text-[13px] font-semibold text-primary-foreground transition-[filter] hover:brightness-110 disabled:opacity-50"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               {scanning ? t('scanning') : t('runScan')}
@@ -279,7 +283,7 @@ export default function Header({ onScanDone, onNavigate }: { onScanDone: () => v
                 >
                   <Play className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
-                    <div className="font-mono text-[13px]">{nameOf(action)}</div>
+                    <div className="tabular-nums text-[13px]">{nameOf(action)}</div>
                     <p className="mt-0.5 text-xs text-muted-foreground">{t(action.descKey)}</p>
                   </div>
                   {!available && (
@@ -298,7 +302,7 @@ export default function Header({ onScanDone, onNavigate }: { onScanDone: () => v
       {(scanning || isError) && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-[2px] overflow-hidden" aria-hidden="true">
           <div
-            className={`h-full transition-[width] duration-700 ease-out ${isError ? 'bg-destructive' : 'bg-primary shadow-[0_0_12px_rgb(45_226_230/0.9)]'}`}
+            className={`h-full transition-[width] duration-700 ease-out ${isError ? 'bg-destructive' : 'bg-primary'}`}
             style={{ width: `${isError ? 100 : Math.max(pct, 2)}%` }}
           />
         </div>

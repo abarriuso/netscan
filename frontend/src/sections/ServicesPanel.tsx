@@ -10,7 +10,7 @@ function CertBadge({ days, selfSigned, tls }: { days: number | null; selfSigned:
   const { t } = useI18n()
   if (!tls) return <span className="text-xs text-warn">{t('noTls')}</span>
   if (days == null) return null
-  const cls = days < 0 ? 'text-destructive' : days < 30 ? 'text-warn' : 'text-ok'
+  const cls = days < 0 ? 'text-destructive' : days < 30 ? 'text-warn' : 'text-foreground'
   return (
     <span className={`text-xs ${cls}`}>
       {days < 0 ? t('certExpired', -days) : t('certValid', days)}
@@ -45,7 +45,7 @@ export default function ServicesPanel({ refreshKey }: { refreshKey: number }) {
               href={svc.url}
               target="_blank"
               rel="noreferrer"
-              className="truncate font-mono text-[13px] text-foreground transition-colors hover:text-primary"
+              className="truncate tabular-nums text-[13px] text-foreground transition-colors hover:text-primary"
             >
               {svc.url.replace(/^https?:\/\//, '')}
             </a>
@@ -58,17 +58,17 @@ export default function ServicesPanel({ refreshKey }: { refreshKey: number }) {
               {svc.title && svc.server ? ` · ${svc.server}` : ''}
             </p>
             {svc.final_url && (
-              <p className="truncate font-mono text-[11px] text-muted-foreground" title={svc.final_url}>
+              <p className="truncate tabular-nums text-[11px] text-muted-foreground" title={svc.final_url}>
                 → {svc.final_url.replace(/^https?:\/\//, '')}
               </p>
             )}
-            {svc.error && <p className="font-mono text-[10.5px] text-warn">{svc.error}</p>}
+            {svc.error && <p className="tabular-nums text-[10.5px] text-warn">{svc.error}</p>}
             {(svc.tech ?? []).length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {(svc.tech ?? []).slice(0, 6).map((t) => (
                   <span
                     key={t}
-                    className="rounded-md border border-sky-400/25 bg-sky-400/[0.08] px-2 py-0.5 font-mono text-[11px] text-sky-300"
+                    className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[11px] text-muted-foreground"
                   >
                     {t}
                   </span>
@@ -85,10 +85,10 @@ export default function ServicesPanel({ refreshKey }: { refreshKey: number }) {
           </p>
           {vulns.map((v, i) => (
             <div key={i} className="flex items-center gap-3 border-b border-white/[0.06] py-2.5 text-[13px]">
-              <span className={`rounded-full border px-2 py-0.5 text-[11px] ${LEVEL_STYLE[(['low', 'medium', 'high', 'critical'].includes(v.severity) ? v.severity : 'info') as RiskLevel].badge}`}>{v.severity}</span>
-              {v.tool && <span className="font-mono text-[10.5px] text-muted-foreground">{v.tool}</span>}
+              <span className={`inline-block shrink-0 text-xs first-letter:uppercase ${LEVEL_STYLE[(['low', 'medium', 'high', 'critical'].includes(v.severity) ? v.severity : 'info') as RiskLevel].text}`}>{v.severity}</span>
+              {v.tool && <span className="tabular-nums text-[10.5px] text-muted-foreground">{v.tool}</span>}
               <span className="truncate">{v.name || v.template}</span>
-              <span className="ml-auto font-mono text-[11px] text-muted-foreground">
+              <span className="ml-auto tabular-nums text-[11px] text-muted-foreground">
                 {v.matched_at.replace(/^https?:\/\//, '')}
               </span>
             </div>

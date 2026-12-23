@@ -3,7 +3,7 @@ import Segmented from '@/components/Segmented'
 import { Minus, Plus, RotateCcw } from 'lucide-react'
 import { GlassPanel } from '@/components/metrics'
 import { RoleIcon } from '@/components/RoleIcon'
-import { ROLE_COLOR } from '@/lib/roles'
+import { ROLE_ICON } from '@/lib/roles'
 import { usePoll } from '@/hooks/useNetscan'
 import { api } from '@/lib/api'
 import { openDeviceDetail } from '@/lib/deviceDetail'
@@ -82,12 +82,15 @@ function layout(nodes: MapNode[]): { centre: Placed | null; placed: Placed[] } {
   return { centre, placed }
 }
 
+/** Node radius: grows with the number of open ports. */
+const nodeSize = (n: MapNode, isCentre: boolean) => (isCentre ? 17 : 8 + Math.min(n.ports.length, 10) * 0.6)
+
 const TONE_STROKE = (n: MapNode) =>
-  !n.online ? '#5b6573' : n.latency_ms == null ? '#82909c' : n.latency_ms < 5 ? '#36e09e' : n.latency_ms < 30 ? '#ffbe37' : '#ff4a5e'
+  !n.online || n.latency_ms == null ? '#5b6573' : n.latency_ms < 30 ? '#2de2e6' : n.latency_ms < 100 ? '#ffc44d' : '#ff5c6c'
 
 /** Latency radar: the gateway at the centre, every device at a distance
  *  proportional to its live RTT (log scale), grouped in sectors by inferred
- *  role. Colour = role, ring = risk, dashed = offline, red dot = untrusted. */
+ *  role. Icon = role, ring = risk, dashed = offline, amber dot = untrusted. */
 export default function NetworkMap() {
   const { t } = useI18n()
   const { data, error, refresh } = usePoll(api.map, 10000)
@@ -170,7 +173,7 @@ export default function NetworkMap() {
               key={role}
               onClick={() => setFocusRole((r) => (r === role ? null : role))}
               aria-pressed={focusRole === role}
-              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors ${focusRole === role ? 'border-primary/50 bg-primary/10 text-foreground' : 'border-white/[0.08] text-muted-foreground hover:border-white/20 hover:text-foreground'}`}
+              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors ${focusRole === role ? 'bg-white/[0.1] text-foreground' : 'text-muted-foreground hover:border-white/20 hover:text-foreground'}`}
             >
               <RoleIcon role={role} className="h-3 w-3" />
               {t('role', role)} <span className="text-muted-foreground">{n}</span>
@@ -204,15 +207,15 @@ export default function NetworkMap() {
                   const r = radiusFor(ms, true)
                   return (
                     <g key={ms}>
-                      <circle cx={CX} cy={CY} r={r} fill="none" stroke="rgba(120,200,210,0.09)" strokeDasharray="2 5" />
-                      <text x={CX + 4} y={CY - r - 3} fill="rgba(233,236,241,0.5)" fontSize={10} fontFamily="Geist Mono Variable, monospace">
+                      <circle cx={CX} cy={CY} r={r} fill="none" stroke="rgba(233,236,241,0.09)" strokeDasharray="2 5" />
+                      <text x={CX + 4} y={CY - r - 3} fill="rgba(233,236,241,0.5)" fontSize={10} fontFamily="Geist Variable, sans-serif">
                         {ms} ms
                       </text>
                     </g>
                   )
                 })}
-                <circle cx={CX} cy={CY} r={R_OFFLINE} fill="none" stroke="rgba(255,74,94,0.18)" strokeDasharray="4 6" />
-                <text x={CX + 4} y={CY - R_OFFLINE - 3} fill="rgba(255,74,94,0.45)" fontSize={10} fontFamily="Geist Mono Variable, monospace">
+                <circle cx={CX} cy={CY} r={R_OFFLINE} fill="none" stroke="rgba(233,236,241,0.14)" strokeDasharray="4 6" />
+                <text x={CX + 4} y={CY - R_OFFLINE - 3} fill="rgba(233,236,241,0.5)" fontSize={10} fontFamily="Geist Variable, sans-serif">
                   {t('mapOfflineRing')}
                 </text>
 
@@ -232,8 +235,9 @@ export default function NetworkMap() {
 
                 {all.map((n) => {
                   const dim = focusRole != null && n.role !== focusRole && n !== centre
-                  const size = n === centre ? 16 : 7 + Math.min(n.ports.length, 10) * 0.7
-                  const color = ROLE_COLOR[n.role] ?? '#82909c'
+                  const size = nodeSize(n, n === centre)
+                  const color = n === centre ? '#2de2e6' : n.online ? '#aeb8c4' : '#5b6573'
+                  const Icon = ROLE_ICON[n.role] ?? ROLE_ICON.unknown
                   const risky = n.risk_level === 'high' || n.risk_level === 'critical'
                   return (
                     <g
@@ -249,33 +253,52 @@ export default function NetworkMap() {
                       }}
                     >
                       {risky && (
-                        <circle r={size + 6} fill="none" stroke={n.risk_level === 'critical' ? '#ff4a5e' : '#ffbe37'} strokeWidth={1.5} strokeOpacity={0.8}>
+                        <circle r={size + 6} fill="none" stroke={'#ff5c6c'} strokeWidth={1.5} strokeOpacity={0.8}>
                           <animate attributeName="r" values={`${size + 4};${size + 9};${size + 4}`} dur="2.4s" repeatCount="indefinite" />
                         </circle>
                       )}
                       <circle
                         r={size}
-                        fill={color}
-                        fillOpacity={0.2}
+                        fill="#0b0e12"
                         stroke={color}
                         strokeWidth={hover?.id === n.id ? 2.5 : 1.5}
                         strokeDasharray={n.online ? undefined : '3 3'}
                       />
-                      {!n.trusted && n !== centre && <circle cx={size * 0.75} cy={-size * 0.75} r={3} fill="#ff4a5e" />}
-                      {labels !== 'none' && (
-                        <text
-                          y={size + 12}
-                          textAnchor="middle"
-                          fontSize={n === centre ? 12 : 10}
-                          fontFamily="Geist Mono Variable, monospace"
-                          fill={n.online ? 'rgba(233,236,241,0.85)' : 'rgba(233,236,241,0.45)'}
-                        >
-                          {label(n)}
-                        </text>
-                      )}
+                      <Icon x={-size * 0.58} y={-size * 0.58} width={size * 1.16} height={size * 1.16} color={color} strokeWidth={2} aria-hidden />
+                      {!n.trusted && n !== centre && <circle cx={size * 0.75} cy={-size * 0.75} r={3} fill="#ffc44d" />}
                     </g>
                   )
                 })}
+
+                {/* Names go in a second pass, on top of every node, and point
+                    away from the gateway so neighbours don't cover each other. */}
+                {labels !== 'none' &&
+                  all.map((n) => {
+                    const size = nodeSize(n, n === centre)
+                    const dx = n.x - CX
+                    const dy = n.y - CY
+                    const cos = dx / (Math.hypot(dx, dy) || 1)
+                    const side = n !== centre && Math.abs(cos) > 0.4 ? Math.sign(cos) : 0
+                    // At the very bottom of the outer ring there is no room below.
+                    const above = !side && n !== centre && (dy < 0 || !n.online)
+                    return (
+                      <text
+                        key={`t-${n.id}`}
+                        x={n.x + side * (size + 6)}
+                        y={n.y + (side ? 3.5 : above ? -size - 6 : size + 13)}
+                        textAnchor={side > 0 ? 'start' : side < 0 ? 'end' : 'middle'}
+                        fontSize={n === centre ? 12 : 10.5}
+                        opacity={focusRole != null && n.role !== focusRole && n !== centre ? 0.18 : 1}
+                        fill={n.online ? 'rgba(233,236,241,0.88)' : 'rgba(233,236,241,0.5)'}
+                        stroke="#040507"
+                        strokeWidth={3}
+                        paintOrder="stroke"
+                        className="pointer-events-none"
+                      >
+                        {label(n)}
+                      </text>
+                    )
+                  })}
               </g>
             </svg>
             {hover && (
@@ -284,14 +307,14 @@ export default function NetworkMap() {
                   <RoleIcon role={hover.role} />
                   <span className="truncate">{hover.name}</span>
                 </div>
-                <div className="mt-1 font-mono text-[11px] text-muted-foreground">
+                <div className="mt-1 tabular-nums text-[11px] text-muted-foreground">
                   {hover.ip}
                   {hover.mac ? ` · ${hover.mac}` : ''}
                 </div>
                 <div className="text-muted-foreground">{hover.vendor || '—'}{hover.virtual ? ` · ${hover.virtual}` : ''}{hover.randomized_mac ? ` · ${t('mapRandomMac')}` : ''}</div>
                 <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-0.5">
                   <dt className="text-muted-foreground">{t('mapState')}</dt>
-                  <dd className={hover.online ? 'text-ok' : 'text-destructive'}>
+                  <dd className={hover.online ? 'text-foreground' : 'text-muted-foreground'}>
                     {hover.online ? 'up' : 'down'}
                     {hover.method ? ` · ${hover.method}` : ''}
                   </dd>
@@ -300,7 +323,7 @@ export default function NetworkMap() {
                   <dt className="text-muted-foreground">{t('mapRole')}</dt>
                   <dd>{t('role', hover.role)}</dd>
                   <dt className="text-muted-foreground">{t('mapRisk')}</dt>
-                  <dd className={hover.risk_level === 'low' ? 'text-ok' : hover.risk_level === 'medium' ? 'text-warn' : 'text-destructive'}>
+                  <dd className={hover.risk_level === 'low' ? 'text-foreground' : hover.risk_level === 'medium' ? 'text-warn' : 'text-destructive'}>
                     {hover.risk_score}/100 · {t('riskLevel', hover.risk_level)}
                   </dd>
                   <dt className="text-muted-foreground">{t('colPorts')}</dt>

@@ -39,13 +39,13 @@ export default function SystemStatus() {
       right={
         <div className="flex items-center gap-2">
           <span
-            className={`inline-flex items-center gap-1.5 text-xs font-semibold ${online ? 'text-ok' : 'text-destructive'}`}
+            className={`inline-flex items-center gap-1.5 text-xs font-semibold ${online ? 'text-foreground' : 'text-destructive'}`}
           >
-            <span className={`h-1.5 w-1.5 rounded-full ${online ? 'bg-ok' : 'bg-destructive'}`} />
+            <span className={`h-1.5 w-1.5 rounded-full ${online ? 'bg-primary' : 'bg-destructive'}`} />
             {online ? t('connected') : t('disconnected')}
           </span>
           {s?.host && (
-            <Badge variant="outline" className="rounded-full border-white/10 font-mono text-[11px] font-normal text-muted-foreground">
+            <Badge variant="outline" className="border-0 px-0 text-xs font-normal text-muted-foreground">
               {s.host.hostname}
             </Badge>
           )}
@@ -98,7 +98,7 @@ export default function SystemStatus() {
               <Sub>
                 {t('diskUsed', d.mount, d.percent.toFixed(0))} · {fmtBytes(d.free)} {t('free')}
               </Sub>
-              <Meter percent={d.percent} gradient="sky" />
+              <Meter percent={d.percent} />
             </div>
           ))}
         </div>
@@ -133,11 +133,11 @@ export default function SystemStatus() {
             <Sub>{t('noIface')}</Sub>
           )}
           <Sub>
-            {t('sysGateway')}: <span className="font-mono">{server?.gateway_ip ?? '—'}</span> · {server?.network ?? ''}
+            {t('sysGateway')}: <span className="tabular-nums">{server?.gateway_ip ?? '—'}</span> · {server?.network ?? ''}
           </Sub>
           <Sub>
             {t('sysDiscovery')}:{' '}
-            {server?.privileged ? <span className="text-ok">ARP (admin)</span> : <span className="text-warn">{t('modeSweep')}</span>}
+            {server?.privileged ? <span className="text-foreground">ARP (admin)</span> : <span className="text-warn">{t('modeSweep')}</span>}
           </Sub>
         </div>
 
@@ -158,10 +158,10 @@ export default function SystemStatus() {
           </Sub>
           <Sub>
             {server?.ws_clients ?? 0} {t('wsClients')} · {t('sysEvents', server?.events?.events_last_60s ?? 0)} ·{' '}
-            {server?.auth_enabled ? <span className="text-ok">token</span> : <span className="text-warn">{t('noAuth')}</span>}
+            {server?.auth_enabled ? <span className="text-foreground">token</span> : <span className="text-warn">{t('noAuth')}</span>}
           </Sub>
           <Sub>
-            frontend <span className="font-mono text-foreground/80">{fe?.built ? t('built') : t('notBuilt')}</span>
+            frontend <span className="tabular-nums text-foreground/80">{fe?.built ? t('built') : t('notBuilt')}</span>
             {fe?.built_at ? ` · ${new Date(fe.built_at).toLocaleDateString(locale)}` : ''} · host {s?.host?.os ?? '—'} {s?.host?.os_release ?? ''} · python {proc?.python ?? '—'}
           </Sub>
         </div>
@@ -171,14 +171,14 @@ export default function SystemStatus() {
         <div className="mt-6 space-y-2 border-t border-white/[0.07] pt-4">
           {others.map((n) => (
             <div key={n.name} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-              <span className="flex w-40 items-center gap-1.5 truncate font-mono" title={n.name}>
-                <Wifi className={`h-3.5 w-3.5 shrink-0 ${n.is_up ? 'text-ok' : 'text-muted-foreground/40'}`} strokeWidth={1.6} />
+              <span className="flex w-40 items-center gap-1.5 truncate tabular-nums" title={n.name}>
+                <Wifi className={`h-3.5 w-3.5 shrink-0 ${n.is_up ? 'text-foreground' : 'text-muted-foreground/40'}`} strokeWidth={1.6} />
                 {n.name}
               </span>
-              <span className="w-32 font-mono text-muted-foreground">{n.ipv4 || '—'}</span>
-              <span className="font-mono text-foreground/80">↓ {fmtByteRate(rx(n))}</span>
-              <span className="font-mono text-muted-foreground">↑ {fmtByteRate(tx(n))}</span>
-              <span className="font-mono text-muted-foreground">Σ {fmtBytes(n.bytes_recv + n.bytes_sent)}</span>
+              <span className="w-32 tabular-nums text-muted-foreground">{n.ipv4 || '—'}</span>
+              <span className="tabular-nums text-foreground/80">↓ {fmtByteRate(rx(n))}</span>
+              <span className="tabular-nums text-muted-foreground">↑ {fmtByteRate(tx(n))}</span>
+              <span className="tabular-nums text-muted-foreground">Σ {fmtBytes(n.bytes_recv + n.bytes_sent)}</span>
             </div>
           ))}
         </div>

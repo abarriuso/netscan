@@ -1,4 +1,5 @@
-// Role → icon and colour (literal hexes: also used as SVG fills in the map).
+// Role → icon. Roles are told apart by icon and name, never by colour: colour is
+// kept for state (cyan = alive, amber = look at it, red = failure).
 import {
   Box,
   Camera,
@@ -32,21 +33,4 @@ export const ROLE_ICON: Record<DeviceRole, LucideIcon> = {
   network: Network,
   vm: Box,
   unknown: HelpCircle,
-}
-
-export const ROLE_COLOR: Record<DeviceRole, string> = {
-  gateway: '#2de2e6',
-  netscan: '#ff2fb9',
-  hypervisor: '#c4a7ff',
-  nas: '#4cc9ff',
-  server: '#36e09e',
-  workstation: '#e9ecf1',
-  mobile: '#ffbe37',
-  printer: '#82909c',
-  media: '#ff8a5c',
-  camera: '#ff4a5e',
-  iot: '#a3e635',
-  network: '#2de2e6',
-  vm: '#8b9cff',
-  unknown: '#5b6573',
 }

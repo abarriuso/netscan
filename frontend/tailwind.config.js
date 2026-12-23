@@ -45,9 +45,8 @@ module.exports = {
           DEFAULT: "rgb(var(--card) / <alpha-value>)",
           foreground: "rgb(var(--card-foreground) / <alpha-value>)",
         },
-        // Semantic status colors — reserved for actual ok/warning states,
+        // Semantic status colors — reserved for actual warning states,
         // never used decoratively (see StatCards / SystemStatus / DevicesTable).
-        ok: "rgb(var(--ok) / <alpha-value>)",
         warn: "rgb(var(--warn) / <alpha-value>)",
         sidebar: {
           DEFAULT: "rgb(var(--sidebar-background) / <alpha-value>)",

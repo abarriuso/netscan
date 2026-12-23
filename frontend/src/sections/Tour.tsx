@@ -212,7 +212,7 @@ export default function Tour({
         </div>
 
         <h2 id="tour-title" className="flex items-center gap-2 text-xl font-medium tracking-tight text-foreground">
-          {last && <Trophy className="h-4 w-4 text-[color:var(--accent-amber)]" />}
+          {last && <Trophy className="h-4 w-4 text-[color:var(--accent-cyan)]" />}
           {t(step.title)}
         </h2>
         <p className="mt-2 min-h-[4.5em] whitespace-pre-line text-sm leading-relaxed text-foreground/80">

@@ -482,7 +482,7 @@ const en = {
   mapRole: 'role',
   mapRisk: 'risk',
   mapLegend:
-    'Gateway at the centre. Distance = live RTT on a log scale (rings at 0.5 / 1 / 5 / 20 / 100 ms). Sector and colour = inferred role. Node size = open ports. Pulsing ring = high/critical risk. Red dot = not trusted. Dashed = offline. Drag to pan, wheel to zoom, click a node for its full profile.',
+    'Gateway at the centre. Distance = live RTT on a log scale (rings at 0.5 / 1 / 5 / 20 / 100 ms). Sector and icon = inferred role. Node size = open ports. Pulsing ring = high/critical risk. Amber dot = not trusted. Dashed = offline. Drag to pan, wheel to zoom, click a node for its full profile.',
   role: (role: string) => EN_ROLES[role] ?? role,
   riskLevel: (level: string) => EN_RISK[level] ?? level,
   ipState: (state: string) => EN_IP_STATE[state] ?? state,
@@ -949,7 +949,7 @@ const es: Dict = {
   termDownload: 'descargar como .log',
 
   // --- KPIs ---
-  kpiNew24h: (n: number) => `${n} nuevos en 24 h`,
+  kpiNew24h: (n: number) => `${n} ${n === 1 ? 'nuevo' : 'nuevos'} en 24 h`,
   kpiNoNew24h: 'ningún equipo nuevo en 24 h',
   kpiWorst: (worst: number, n: number) => `peor ${worst}/100 · ${n} medidos`,
   kpiQualityHint: '0-100 = 100 − pérdida % − 1,2·(latencia − 1 ms, máx. 40) − 2·jitter (máx. 20). Del último escaneo.',
@@ -1014,7 +1014,7 @@ const es: Dict = {
   mapRole: 'rol',
   mapRisk: 'riesgo',
   mapLegend:
-    'Gateway en el centro. Distancia = RTT en vivo en escala logarítmica (anillos a 0,5 / 1 / 5 / 20 / 100 ms). Sector y color = rol inferido. Tamaño = puertos abiertos. Anillo pulsante = riesgo alto/crítico. Punto rojo = sin confianza. Discontinuo = offline. Arrastra para mover, rueda para zoom, clic en un nodo para su ficha.',
+    'Gateway en el centro. Distancia = RTT en vivo en escala logarítmica (anillos a 0,5 / 1 / 5 / 20 / 100 ms). Sector e icono = rol inferido. Tamaño = puertos abiertos. Anillo pulsante = riesgo alto/crítico. Punto ámbar = sin confianza. Discontinuo = offline. Arrastra para mover, rueda para zoom, clic en un nodo para su ficha.',
   role: (role: string) => ES_ROLES[role] ?? role,
   riskLevel: (level: string) => ES_RISK[level] ?? level,
   ipState: (state: string) => ES_IP_STATE[state] ?? state,

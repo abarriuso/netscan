@@ -79,10 +79,10 @@ export default function AnalyticsPanel({ refreshKey }: { refreshKey: number }) {
         <MiniBars rows={topVendors} max={maxV} gradient="linear-gradient(90deg, var(--accent-cyan-deep), var(--accent-cyan))" />
       </GlassPanel>
       <GlassPanel title={t('topOS')}>
-        <MiniBars rows={topOS} max={maxO} gradient="linear-gradient(90deg, var(--accent-cyan-deep), var(--accent-teal))" />
+        <MiniBars rows={topOS} max={maxO} gradient="linear-gradient(90deg, var(--accent-cyan-deep), var(--accent-cyan))" />
       </GlassPanel>
       <GlassPanel title={t('topPorts')}>
-        <MiniBars rows={topPorts} max={maxP} gradient="linear-gradient(90deg, var(--accent-cyan-deep), var(--accent-sky))" />
+        <MiniBars rows={topPorts} max={maxP} gradient="linear-gradient(90deg, var(--accent-cyan-deep), var(--accent-cyan))" />
       </GlassPanel>
     </div>
   )

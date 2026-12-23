@@ -211,7 +211,7 @@ export default function IntegrationFormDialog({
                         [f.key]: f.type === 'number' ? Number(e.target.value) : e.target.value,
                       }))
                     }
-                    className="border-white/[0.12] bg-white/[0.04] font-mono text-sm"
+                    className="border-white/[0.12] bg-white/[0.04] tabular-nums text-sm"
                   />
                 </>
               )}
@@ -236,14 +236,14 @@ export default function IntegrationFormDialog({
         <DialogFooter>
           <button
             onClick={() => onOpenChange(false)}
-            className="rounded-md px-4 py-2 font-mono text-[12px] font-medium first-letter:uppercase text-muted-foreground transition-colors hover:text-foreground"
+            className="rounded-md px-4 py-2 tabular-nums text-[12px] font-medium first-letter:uppercase text-muted-foreground transition-colors hover:text-foreground"
           >
             {t('cancel')}
           </button>
           <button
             onClick={save}
             disabled={saving}
-            className="rounded-md bg-primary px-4 py-2 font-mono text-[12px] first-letter:uppercase text-primary-foreground shadow-hard-cyan transition-[filter,transform] duration-150 hover:brightness-110 disabled:opacity-50"
+            className="rounded-md bg-primary px-4 py-2 tabular-nums text-[12px] first-letter:uppercase text-primary-foreground transition-[filter,transform] duration-150 hover:brightness-110 disabled:opacity-50"
           >
             {saving ? t('saving') : t('save')}
           </button>

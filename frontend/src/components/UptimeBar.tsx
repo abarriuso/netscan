@@ -3,9 +3,9 @@ import type { UptimeSlot } from '@/types'
 
 function slotClass(pct: number | null): string {
   if (pct == null) return 'bg-white/[0.05]'
-  if (pct >= 99.5) return 'bg-ok/80'
-  if (pct >= 95) return 'bg-[#a3e635]/70'
-  if (pct >= 80) return 'bg-warn/80'
+  if (pct >= 99.5) return 'bg-primary/45'
+  if (pct >= 95) return 'bg-warn/50'
+  if (pct >= 80) return 'bg-warn/85'
   return 'bg-destructive/85'
 }
 

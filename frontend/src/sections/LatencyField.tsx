@@ -21,7 +21,7 @@ type SeriesKey = 'latency_ms' | 'gateway_ms' | 'wan_ms'
 const SERIES: { key: SeriesKey; color: string; labelKey: 'liveLanAvg' | 'liveGateway' | 'liveWan' }[] = [
   { key: 'gateway_ms', color: '#d8e6f0', labelKey: 'liveGateway' },
   { key: 'latency_ms', color: '#2de2e6', labelKey: 'liveLanAvg' },
-  { key: 'wan_ms', color: '#ffc44d', labelKey: 'liveWan' },
+  { key: 'wan_ms', color: '#7f8a98', labelKey: 'liveWan' },
 ]
 
 function clock(iso: string): string {
@@ -137,7 +137,7 @@ export default function LatencyField({ series, intervalS, fallback }: { series: 
   SERIES.forEach((s, li) => {
     labels.push({
       id: `s${s.key}`,
-      pos: [SPAN / 2 + 0.35, 0.05, laneZ(li)],
+      pos: [SPAN / 2 + 0.35 + li * 0.8, 0.05, laneZ(li)],
       anchor: 'left',
       node: (
         <span className="whitespace-nowrap text-[12px] font-medium first-letter:uppercase" style={{ color: s.color }}>

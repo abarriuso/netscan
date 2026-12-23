@@ -87,7 +87,7 @@ function TrendChart({
                 border: '1px solid rgba(255,255,255,0.1)',
                 borderRadius: 6,
                 fontSize: 12,
-                fontFamily: 'Geist Mono Variable, monospace',
+                fontFamily: 'Geist Variable, sans-serif',
               }}
               labelStyle={{ color: 'rgba(233,236,241,0.6)' }}
               labelFormatter={(v) => fmtTime(String(v), true)}
@@ -102,7 +102,7 @@ function TrendChart({
               dot={false}
               activeDot={{ r: 3, strokeWidth: 0 }}
               connectNulls
-              isAnimationActive
+              isAnimationActive={!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches}
               animationDuration={700}
             />
           </AreaChart>
@@ -136,11 +136,11 @@ export default function TrendsPanel({ refreshKey }: { refreshKey: number }) {
       <PanelError error={error || scanErr} />
       <div className="grid gap-x-12 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
         <TrendChart title={t('trAvgLatency')} unit=" ms" color="#2de2e6" gradientId="tr-lat" data={points} dataKey="avg_latency_ms" decimals={1} />
-        <TrendChart title={t('trAvgQuality')} unit="/100" color="#5cc8ff" gradientId="tr-q" data={points} dataKey="avg_quality" />
-        <TrendChart title={t('trAvgThroughput')} unit=" Mbps" color="#2dd4bf" gradientId="tr-tp" data={points} dataKey="avg_throughput_mbps" />
-        <TrendChart title={t('trDevicesPerScan')} unit="" color="#c9d4de" gradientId="tr-dev" data={scanRows} dataKey="total_devices" />
-        <TrendChart title={t('trDevicesResponding')} unit="" color="#4adea0" gradientId="tr-on" data={points} dataKey="devices_responding" />
-        <TrendChart title={t('trPacketLoss')} unit=" %" color="#ffc44d" gradientId="tr-loss" data={points} dataKey="avg_packet_loss_pct" decimals={1} />
+        <TrendChart title={t('trAvgQuality')} unit="/100" color="#2de2e6" gradientId="tr-q" data={points} dataKey="avg_quality" />
+        <TrendChart title={t('trAvgThroughput')} unit=" Mbps" color="#2de2e6" gradientId="tr-tp" data={points} dataKey="avg_throughput_mbps" />
+        <TrendChart title={t('trDevicesPerScan')} unit="" color="#2de2e6" gradientId="tr-dev" data={scanRows} dataKey="total_devices" />
+        <TrendChart title={t('trDevicesResponding')} unit="" color="#2de2e6" gradientId="tr-on" data={points} dataKey="devices_responding" />
+        <TrendChart title={t('trPacketLoss')} unit=" %" color="#2de2e6" gradientId="tr-loss" data={points} dataKey="avg_packet_loss_pct" decimals={1} />
       </div>
     </div>
   )

@@ -11,13 +11,13 @@ import PanelError from './PanelError'
 import { useI18n } from '@/i18n/context'
 
 const KIND_STYLE: Record<string, { icon: typeof Sparkle; iconClass: string }> = {
-  new_device: { icon: Sparkle, iconClass: 'bg-primary/[0.16] text-primary' },
-  mac_changed: { icon: ShieldQuestion, iconClass: 'bg-sky-400/15 text-sky-300' },
+  new_device: { icon: Sparkle, iconClass: 'bg-white/[0.07] text-foreground' },
+  mac_changed: { icon: ShieldQuestion, iconClass: 'bg-warn/[0.14] text-warn' },
   device_down: { icon: TrendingDown, iconClass: 'bg-destructive/[0.16] text-destructive' },
-  device_back: { icon: TrendingUp, iconClass: 'bg-ok/[0.16] text-ok' },
+  device_back: { icon: TrendingUp, iconClass: 'bg-white/[0.07] text-foreground' },
   ports_changed: { icon: DoorOpen, iconClass: 'bg-warn/[0.16] text-warn' },
   ip_conflict: { icon: AlertTriangle, iconClass: 'bg-destructive/[0.16] text-destructive' },
-  gateway_mac_changed: { icon: ShieldAlert, iconClass: 'bg-destructive/[0.22] text-destructive' },
+  gateway_mac_changed: { icon: ShieldAlert, iconClass: 'bg-destructive/[0.16] text-destructive' },
 }
 
 export default function AlertsFeed({ refreshKey }: { refreshKey: number }) {
@@ -51,7 +51,7 @@ export default function AlertsFeed({ refreshKey }: { refreshKey: number }) {
           <button
             onClick={() => setUnreadOnly((v) => !v)}
             aria-pressed={unreadOnly}
-            className={`rounded-full border px-2.5 py-1 transition-colors first-letter:uppercase ${unreadOnly ? 'border-primary/50 bg-primary/10 text-primary' : 'border-white/10 text-muted-foreground hover:text-foreground'}`}
+            className={`rounded-full px-2.5 py-1 transition-colors first-letter:uppercase ${unreadOnly ? 'bg-white/[0.1] text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
           >
             {t('unreadOnly')}
           </button>
@@ -59,7 +59,7 @@ export default function AlertsFeed({ refreshKey }: { refreshKey: number }) {
             <button
               onClick={ackAll}
               title={t('ackAll')}
-              className="flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 text-muted-foreground transition-colors first-letter:uppercase hover:border-primary/50 hover:text-primary"
+              className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-muted-foreground transition-colors first-letter:uppercase hover:text-foreground"
             >
               <CheckCheck className="h-3 w-3" /> {t('ackAll')}
             </button>
@@ -94,7 +94,7 @@ export default function AlertsFeed({ refreshKey }: { refreshKey: number }) {
                 </p>
                 {/* The server's own detail (old IP, ports opened, MACs...)
                     is the evidence — shown, not hidden behind a hover. */}
-                <p className="mt-0.5 truncate font-mono text-[11px] text-muted-foreground">{alert.detail}</p>
+                <p className="mt-0.5 truncate tabular-nums text-[11px] text-muted-foreground">{alert.detail}</p>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">{new Date(alert.created_at).toLocaleString(locale)}</p>
               </button>
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{fmtAgo(alert.created_at)}</span>

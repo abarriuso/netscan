@@ -11,9 +11,9 @@ const CELL: Record<IpState, string> = {
   network: 'bg-white/[0.04] text-muted-foreground/40',
   broadcast: 'bg-white/[0.04] text-muted-foreground/40',
   gateway: 'bg-foreground text-background',
-  self: 'bg-sky-300 text-[#04121a]',
-  online: 'bg-primary/75 text-primary-foreground',
-  offline: 'bg-warn/45 text-[#1c1406]',
+  self: 'bg-foreground/60 text-background',
+  online: 'bg-primary/60 text-primary-foreground',
+  offline: 'bg-white/[0.16] text-foreground/80',
   free: 'bg-white/[0.03] text-muted-foreground/45 hover:bg-white/[0.08]',
 }
 
@@ -32,7 +32,7 @@ export default function IpMap() {
       <PanelError error={error} onRetry={refresh} />
       {data && (
         <>
-          <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[11px]">
+          <div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 tabular-nums text-[11px]">
             <div className="w-64">
               <Meter percent={data.utilization_pct} label={t('ipmapUtil')} value={`${data.utilization_pct.toFixed(1)} %`} />
             </div>
@@ -54,7 +54,7 @@ export default function IpMap() {
                   disabled={!clickable}
                   onClick={() => clickable && openDeviceDetail(c.mac)}
                   title={`${c.ip} · ${t('ipState', c.state)}${c.name ? ` · ${c.name}` : ''}${c.mac ? ` · ${c.mac}` : ''}${c.last_seen ? ` · ${t('ipmapLastSeen', fmtDateTime(c.last_seen, locale))}` : ''}`}
-                  className={`flex aspect-square items-center justify-center font-mono text-[9.5px] font-semibold tabular-nums transition-[filter] ${CELL[c.state]} ${clickable ? 'cursor-pointer hover:brightness-125' : 'cursor-default'}`}
+                  className={`flex aspect-square items-center justify-center text-[9.5px] font-semibold tabular-nums transition-[filter] ${CELL[c.state]} ${clickable ? 'cursor-pointer hover:brightness-125' : 'cursor-default'}`}
                 >
                   {octet}
                 </button>

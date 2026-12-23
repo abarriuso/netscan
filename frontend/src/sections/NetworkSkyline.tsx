@@ -106,10 +106,12 @@ export default function NetworkSkyline({ refreshKey }: { refreshKey: number }) {
     return String(c.value)
   }
 
-  // Too many labels would turn into a wall of text: past ~30 devices only the
-  // tallest dozen are named, and the pointer names the rest.
+  // Up to two rows every device is named: the back row above its columns, the
+  // front row below, on the floor. Past that it would be a wall of text, so only
+  // the tallest dozen are named, and the pointer names the rest.
+  const twoRows = depth > 0 && cols.length <= perRow * 2
   const labelled = useMemo(() => {
-    if (cols.length <= 30) return new Set(cols.map((c) => c.d.mac))
+    if (cols.length <= perRow * 2) return new Set(cols.map((c) => c.d.mac))
     return new Set(
       [...cols]
         .filter((c) => c.value != null)
@@ -117,7 +119,7 @@ export default function NetworkSkyline({ refreshKey }: { refreshKey: number }) {
         .slice(0, 12)
         .map((c) => c.d.mac),
     )
-  }, [cols])
+  }, [cols, perRow])
 
   const build = (g: Geometry, tw: number) => {
     // Floor: hairlines along the row and one under each column.
@@ -148,8 +150,6 @@ export default function NetworkSkyline({ refreshKey }: { refreshKey: number }) {
         rgba(base, 1, 0.04),
         hot ? 1 : 0.85,
       )
-      // Not verified yet: a hairline of amber along the top's front edge,
-      // enough to spot without turning a fresh install's map yellow.
       // Light falling from the column onto the floor.
       g.pool(c.x, c.z, colW * (1.6 + Math.min(h, 4) * 0.25), rgba(base, 0.22 * k * tw))
     }
@@ -159,14 +159,15 @@ export default function NetworkSkyline({ refreshKey }: { refreshKey: number }) {
     .filter((c) => labelled.has(c.d.mac) || hovered === c.d.mac)
     .map((c) => ({
       id: c.d.mac,
-      pos: (tw: number): Vec3 => [c.x, Math.max(0.02, c.h * tw) + 0.35, c.z],
+      pos: (tw: number): Vec3 => (twoRows && c.z === 0 ? [c.x, 0, 1.1] : [c.x, Math.max(0.02, c.h * tw) + 0.35, c.z]),
+      anchor: twoRows && c.z === 0 ? ('top' as const) : undefined,
       node: (
         <div className={`flex flex-col items-center text-center leading-tight ${hovered && hovered !== c.d.mac ? 'opacity-40' : ''}`}>
           <span className={`flex items-center gap-1.5 text-[13px] font-medium tabular-nums ${c.d.online ? 'text-foreground' : 'text-muted-foreground'}`}>
             {!c.d.trusted && <i className="h-1.5 w-1.5 rounded-full bg-warn" title={t('sky_untrusted')} />}
             {fmtValue(c)}
           </span>
-          <span className="block max-w-[var(--label-w)] truncate text-[11px] text-muted-foreground">{nameOf(c.d)}</span>
+          <span className={`block max-w-[var(--label-w)] truncate text-muted-foreground ${c.z < 0 ? 'text-[10px]' : 'text-[11px]'}`}>{nameOf(c.d)}</span>
         </div>
       ),
     }))
@@ -192,9 +193,9 @@ export default function NetworkSkyline({ refreshKey }: { refreshKey: number }) {
       <div className="min-w-[220px] rounded-md border border-white/10 bg-popover/95 px-3.5 py-3 text-xs shadow-hard backdrop-blur-md">
         <div className="flex items-center justify-between gap-3">
           <span className="truncate text-[13px] font-medium text-foreground">{nameOf(d)}</span>
-          <span className={`text-[11px] ${d.online ? 'text-ok' : 'text-muted-foreground'}`}>{d.online ? t('sky_on') : t('sky_off')}</span>
+          <span className={`text-[11px] ${d.online ? 'text-foreground' : 'text-muted-foreground'}`}>{d.online ? t('sky_on') : t('sky_off')}</span>
         </div>
-        <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+        <div className="mt-0.5 tabular-nums text-[11px] text-muted-foreground">
           {d.ip} · {d.mac}
         </div>
         <dl className="mt-2.5 grid grid-cols-3 gap-2 border-t border-white/10 pt-2.5">

@@ -42,32 +42,24 @@ export function Meter({
   label,
   value,
   invertColor = false,
-  gradient = 'cyan',
   className,
 }: {
   percent: number
   label?: string
   value?: string
   invertColor?: boolean
-  /** Which two-stop gradient to use for the "normal range" fill. */
-  gradient?: 'cyan' | 'sky' | 'teal'
   className?: string
 }) {
   const clamped = Math.max(0, Math.min(100, percent || 0))
   const animated = useAnimatedNumber(clamped)
   const solid = fillClass(clamped, invertColor)
-  const gradientClass =
-    gradient === 'sky'
-      ? 'bg-[linear-gradient(90deg,var(--accent-cyan-deep),var(--accent-sky))]'
-      : gradient === 'teal'
-        ? 'bg-[linear-gradient(90deg,var(--accent-cyan-deep),var(--accent-teal))]'
-        : 'bg-[linear-gradient(90deg,var(--accent-cyan-deep),var(--accent-cyan))]'
+  const gradientClass = 'bg-[linear-gradient(90deg,var(--accent-cyan-deep),var(--accent-cyan))]'
   return (
     <div className={cn('space-y-1.5', className)}>
       {(label || value) && (
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span className="truncate">{label}</span>
-          <span className="font-mono tabular-nums text-foreground/90">{value}</span>
+          <span className="tabular-nums text-foreground/90">{value}</span>
         </div>
       )}
       <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.07]">
@@ -89,10 +81,10 @@ export function QualityBadge({ score }: { score: number | null | undefined }) {
     score >= 80
       ? 'bg-[linear-gradient(90deg,var(--accent-cyan-deep),var(--accent-cyan))]'
       : score >= 50
-        ? 'bg-[linear-gradient(90deg,#fbbf24,#fca311)]'
-        : 'bg-[linear-gradient(90deg,#f87171,#ef4444)]'
+        ? 'bg-warn'
+        : 'bg-destructive'
   return (
-    <span className="inline-flex items-center gap-2 font-mono text-xs">
+    <span className="inline-flex items-center gap-2 tabular-nums text-xs">
       <span className="h-1.5 w-[46px] overflow-hidden rounded-full bg-white/[0.08]">
         <span
           className={cn('block h-full rounded-full transition-[width] duration-500 ease-out', gradient)}
@@ -107,7 +99,7 @@ export function QualityBadge({ score }: { score: number | null | undefined }) {
 /** Colour ramp for the plain (non-gradient) mini sparkbars. */
 function ramp(pct: number, invert = false): string {
   const p = invert ? 100 - pct : pct
-  if (p < 60) return 'bg-ok'
+  if (p < 60) return 'bg-primary'
   if (p < 80) return 'bg-warn'
   return 'bg-destructive'
 }
@@ -195,7 +187,7 @@ export function Figure({
   size?: 'md' | 'lg'
   valueClassName?: string
 }) {
-  const toneClass = tone === 'good' ? 'text-ok' : tone === 'warn' ? 'text-warn' : tone === 'bad' ? 'text-destructive' : 'text-muted-foreground'
+  const toneClass = tone === 'warn' ? 'text-warn' : tone === 'bad' ? 'text-destructive' : 'text-muted-foreground'
   return (
     <div className="flex min-w-0 flex-col gap-2 border-t border-white/[0.08] pt-4" title={title}>
       <span className="text-[12.5px] text-muted-foreground first-letter:uppercase">{label}</span>

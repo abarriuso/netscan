@@ -5,6 +5,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ## [Unreleased]
 
+### Cambiado — rediseño del dashboard
+- **Color con significado**: cian para lo que está vivo o activo, ámbar para lo
+  que hay que mirar y rojo para los fallos; el resto, incluido "todo bien", en
+  blanco y grises. Los roles se distinguen por icono y nombre, también dentro
+  de los nodos del mapa.
+- **Menos cajas**: fuera insignias con borde, etiquetas monoespaciadas y brillos.
+- **Sin aviso falso**: al abrir la página ya no salta "Escaneo completado" por
+  un escaneo anterior.
+- **Capturas nuevas**, generadas con `node docs/screenshots/_capture.mjs` sobre
+  una red ficticia (`_demo_server.mjs`).
+
 ### Cambiado — identidad visual y documentación
 - **Logo y favicon nuevos**: una "N" dibujada como ruta de red (cuatro hosts
   unidos por enlaces, cian → magenta); en la cabecera, un anillo de ping late

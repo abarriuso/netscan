@@ -16,7 +16,7 @@ export default function PanelError({
   return (
     <div
       role="alert"
-      className="flex items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 font-mono text-[12px] text-destructive"
+      className="flex items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 tabular-nums text-[12px] text-destructive"
     >
       <span className="min-w-0 truncate">{t('noApi', error)}</span>
       {onRetry && (

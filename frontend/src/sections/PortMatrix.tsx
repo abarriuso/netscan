@@ -105,8 +105,8 @@ export default function PortMatrix({ refreshKey }: { refreshKey: number }) {
       anchor: 'top',
       node: (
         <span className={`flex flex-col items-center leading-tight ${RISKY.has(p.port) ? 'text-warn' : 'text-foreground'}`}>
-          <span className="font-mono text-[12px] tabular-nums">{p.port}</span>
-          <span className="max-w-[4.5rem] truncate text-[10.5px] text-muted-foreground">{p.service}</span>
+          <span className="text-[12px] tabular-nums">{p.port}</span>
+          <span className="max-w-[3.25rem] truncate text-[10px] text-muted-foreground">{p.service}</span>
         </span>
       ),
     })
@@ -140,13 +140,13 @@ export default function PortMatrix({ refreshKey }: { refreshKey: number }) {
     return (
       <div className="min-w-[220px] rounded-md border border-white/10 bg-popover/95 px-3.5 py-3 text-xs shadow-hard backdrop-blur-md">
         <div className="flex items-baseline justify-between gap-4">
-          <span className="font-mono text-[15px] text-foreground">
+          <span className="tabular-nums text-[15px] text-foreground">
             {p.port}/tcp
           </span>
           <span className="text-muted-foreground">{info?.service || p.service}</span>
         </div>
         <div className="mt-1 truncate text-[13px] text-foreground">{nameOf(r.d)}</div>
-        <div className="font-mono text-[11px] text-muted-foreground">{r.d.ip}</div>
+        <div className="tabular-nums text-[11px] text-muted-foreground">{r.d.ip}</div>
         {info?.version && <div className="mt-1.5 truncate text-muted-foreground">{info.version}</div>}
         {RISKY.has(p.port) && <div className="mt-1.5 text-warn">{t('pm_risky')}</div>}
         <div className="mt-1.5 text-muted-foreground">{t('pm_onDevices', p.n)}</div>
@@ -154,8 +154,11 @@ export default function PortMatrix({ refreshKey }: { refreshKey: number }) {
     )
   }
 
+  // Wide enough for the columns and the names on their left, and far enough
+  // back that a deep grid (many devices) isn't cut off at the top.
+  const fit = Math.max(width * 1.1 + 14, 3 * (depth * 0.6 + 2.5))
   const camera: Camera = {
-    target: [-CX * 0.6, -1.2, -depth / 2 + CZ * 1.6],
+    target: [0, -1.2, -depth / 2 + CZ * 1.6],
     yaw: -0.16,
     pitch: 0.56,
     distance: 30,
@@ -197,9 +200,7 @@ export default function PortMatrix({ refreshKey }: { refreshKey: number }) {
             tweenKey={String(rows.length)}
             build={build}
             camera={camera}
-            // Wide enough for the columns, and far enough back that a deep
-            // grid (many devices) isn't cut off at the top.
-            fitWidth={Math.max(width + 9, 3 * (depth * 0.6 + 2.5))}
+            fitWidth={fit}
             labels={labels}
             hoverTargets={targets}
             hovered={hovered}
@@ -209,7 +210,7 @@ export default function PortMatrix({ refreshKey }: { refreshKey: number }) {
               if (r) openDeviceDetail(r.d.mac)
             }}
             hoverCard={hoverCard}
-            fog={[40, 90]}
+            fog={[fit * 1.5, fit * 3.2]}
             reflect={0.14}
             orbit={{ yaw: 0.7, pitch: 0.3 }}
             ariaLabel={t('pm_aria', rows.length, ports.length)}
@@ -231,7 +232,7 @@ function FlatMatrix({ rows, ports, has }: { rows: { d: DeviceRecord }[]; ports: 
           <tr>
             <th />
             {ports.map((p) => (
-              <th key={p.port} className="px-1.5 pb-2 font-mono font-normal text-muted-foreground">
+              <th key={p.port} className="px-1.5 pb-2 tabular-nums font-normal text-muted-foreground">
                 {p.port}
               </th>
             ))}

@@ -20,7 +20,7 @@ const WINDOWS = [
 ] as const
 type WindowKey = (typeof WINDOWS)[number]['key']
 
-const TONE_TEXT = { ok: 'text-ok', warn: 'text-warn', bad: 'text-destructive', none: 'text-muted-foreground' }
+const TONE_TEXT = { ok: 'text-foreground', warn: 'text-warn', bad: 'text-destructive', none: 'text-muted-foreground' }
 
 type SortKey = 'availability' | 'name' | 'outages' | 'rtt'
 
@@ -94,7 +94,7 @@ export default function UptimeBoard() {
           hint={t('uptimeFleetHint')}
         />
         <Stat label={t('uptimeCoverage')} value={summary.coverage != null ? `${summary.coverage.toFixed(1)} %` : '—'} hint={t('uptimeCoverageHint')} />
-        <Stat label={t('uptimeOutages24')} value={String(summary.outages24)} cls={summary.outages24 ? 'text-warn' : 'text-ok'} />
+        <Stat label={t('uptimeOutages24')} value={String(summary.outages24)} cls={summary.outages24 ? 'text-warn' : 'text-foreground'} />
         <Stat label={t('uptimeProbe')} value={data ? `${data.interval_s} s · ${t('uptimeSlot', fmtDuration(data.slot_s))}` : '—'} />
       </div>
 
@@ -129,10 +129,10 @@ export default function UptimeBoard() {
                   <tr key={d.mac} className="group border-b border-white/[0.045] transition-colors hover:bg-white/[0.025]">
                     <td className="py-2.5 pl-2">
                       <button onClick={() => openDeviceDetail(d.mac)} className="flex items-center gap-2 text-left hover:text-primary">
-                        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${d.online ? 'bg-ok shadow-[0_0_8px_rgb(74_222_160/0.8)]' : 'bg-destructive shadow-[0_0_8px_rgb(255_92_108/0.8)]'}`} />
+                        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${d.online ? 'bg-primary' : 'bg-destructive'}`} />
                         <span className="min-w-0">
                           <span className="block max-w-[200px] truncate font-medium">{d.name}</span>
-                          {d.name !== d.ip && <span className="block font-mono text-[11px] text-muted-foreground">{d.ip}</span>}
+                          {d.name !== d.ip && <span className="block tabular-nums text-[11px] text-muted-foreground">{d.ip}</span>}
                         </span>
                       </button>
                       {!d.online && (
@@ -148,7 +148,7 @@ export default function UptimeBoard() {
                     </td>
                     <td className="text-right tabular-nums">
                       <span className={TONE_TEXT[rttTone(d.latency_ms)]}>{fmtMs(d.latency_ms)}</span>
-                      {d.method && <span className="ml-1.5 rounded bg-white/[0.05] px-1 py-px font-mono text-[10px] text-muted-foreground">{d.method}</span>}
+                      {d.method && <span className="ml-1.5 text-[11px] text-muted-foreground">{d.method}</span>}
                     </td>
                     <td
                       className="text-right text-xs text-muted-foreground"
