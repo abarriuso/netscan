@@ -42,32 +42,24 @@ export function Meter({
   label,
   value,
   invertColor = false,
-  gradient = 'cyan',
   className,
 }: {
   percent: number
   label?: string
   value?: string
   invertColor?: boolean
-  /** Which two-stop gradient to use for the "normal range" fill. */
-  gradient?: 'cyan' | 'sky' | 'teal'
   className?: string
 }) {
   const clamped = Math.max(0, Math.min(100, percent || 0))
   const animated = useAnimatedNumber(clamped)
   const solid = fillClass(clamped, invertColor)
-  const gradientClass =
-    gradient === 'sky'
-      ? 'bg-[linear-gradient(90deg,var(--accent-cyan-deep),var(--accent-sky))]'
-      : gradient === 'teal'
-        ? 'bg-[linear-gradient(90deg,var(--accent-cyan-deep),var(--accent-teal))]'
-        : 'bg-[linear-gradient(90deg,var(--accent-cyan-deep),var(--accent-cyan))]'
+  const gradientClass = 'bg-[linear-gradient(90deg,var(--accent-cyan-deep),var(--accent-cyan))]'
   return (
     <div className={cn('space-y-1.5', className)}>
       {(label || value) && (
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span className="truncate">{label}</span>
-          <span className="font-mono tabular-nums text-foreground/90">{value}</span>
+          <span className="tabular-nums text-foreground/90">{value}</span>
         </div>
       )}
       <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.07]">
@@ -89,10 +81,10 @@ export function QualityBadge({ score }: { score: number | null | undefined }) {
     score >= 80
       ? 'bg-[linear-gradient(90deg,var(--accent-cyan-deep),var(--accent-cyan))]'
       : score >= 50
-        ? 'bg-[linear-gradient(90deg,#fbbf24,#fca311)]'
-        : 'bg-[linear-gradient(90deg,#f87171,#ef4444)]'
+        ? 'bg-warn'
+        : 'bg-destructive'
   return (
-    <span className="inline-flex items-center gap-2 font-mono text-xs">
+    <span className="inline-flex items-center gap-2 tabular-nums text-xs">
       <span className="h-1.5 w-[46px] overflow-hidden rounded-full bg-white/[0.08]">
         <span
           className={cn('block h-full rounded-full transition-[width] duration-500 ease-out', gradient)}
@@ -107,7 +99,7 @@ export function QualityBadge({ score }: { score: number | null | undefined }) {
 /** Colour ramp for the plain (non-gradient) mini sparkbars. */
 function ramp(pct: number, invert = false): string {
   const p = invert ? 100 - pct : pct
-  if (p < 60) return 'bg-ok'
+  if (p < 60) return 'bg-primary'
   if (p < 80) return 'bg-warn'
   return 'bg-destructive'
 }
@@ -144,8 +136,8 @@ export function Sparkbar({
   )
 }
 
-/** The frosted-glass panel shell every section sits in — a title row
- *  (`h2` + optional right-aligned meta text) over the panel content. */
+/** The shell every section sits in: no box, just a title row over a
+ *  hairline, then the content. Sections are set apart by space, not frames. */
 export function GlassPanel({
   title,
   meta,
@@ -164,15 +156,56 @@ export function GlassPanel({
   children: React.ReactNode
 }) {
   return (
-    <div className={cn('glass p-5', className)}>
-      <div className="mb-4 flex items-center justify-between gap-3 border-b border-border/70 pb-3">
-        <h2 className="flex items-baseline gap-2 font-display text-[14.5px] font-bold tracking-tight">
-          <span className="select-none font-mono text-primary/70">//</span>
-          {title}
-        </h2>
-        {right ?? (meta && <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">{meta}</span>)}
+    <section className={cn('reveal min-w-0', className)}>
+      <div className="mb-5 flex min-h-[34px] flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-white/[0.07] pb-3">
+        <h2 className="text-[15px] font-medium tracking-tight text-foreground">{title}</h2>
+        {right ?? (meta && <span className="text-xs text-muted-foreground">{meta}</span>)}
       </div>
       <div className={contentClassName}>{children}</div>
+    </section>
+  )
+}
+
+/** A figure in the NASMirror manner: a quiet label over a big, thin number,
+ *  with one line of context under it. Rows of these sit on hairlines. */
+export function Figure({
+  label,
+  value,
+  unit,
+  sub,
+  tone,
+  title,
+  size = 'md',
+  valueClassName,
+}: {
+  label: string
+  value: React.ReactNode
+  unit?: React.ReactNode
+  sub?: React.ReactNode
+  tone?: 'good' | 'warn' | 'bad'
+  title?: string
+  size?: 'md' | 'lg'
+  valueClassName?: string
+}) {
+  const toneClass = tone === 'warn' ? 'text-warn' : tone === 'bad' ? 'text-destructive' : 'text-muted-foreground'
+  return (
+    <div className="flex min-w-0 flex-col gap-2 border-t border-white/[0.08] pt-4" title={title}>
+      <span className="text-[12.5px] text-muted-foreground first-letter:uppercase">{label}</span>
+      <span className={cn('figure flex items-baseline gap-1.5 text-foreground', size === 'lg' ? 'text-[56px]' : 'text-[40px]', valueClassName)}>
+        <span className="min-w-0 truncate">{value}</span>
+        {unit && <span className={cn('figure-unit', size === 'lg' ? 'text-[22px]' : 'text-[17px]')}>{unit}</span>}
+      </span>
+      {sub && <span className={cn('min-h-[1.25rem] text-[12.5px] leading-snug', toneClass)}>{sub}</span>}
+    </div>
+  )
+}
+
+export function FigureSkeleton() {
+  return (
+    <div className="flex flex-col gap-3 border-t border-white/[0.08] pt-4">
+      <div className="h-3 w-24 animate-pulse rounded bg-white/[0.05]" />
+      <div className="h-9 w-20 animate-pulse rounded bg-white/[0.05]" />
+      <div className="h-3 w-28 animate-pulse rounded bg-white/[0.04]" />
     </div>
   )
 }

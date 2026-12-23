@@ -152,7 +152,7 @@ with all 6 tools) in [Quick start](#quick-start--a-single-command).
 - **Sortable columns** (host/IP/latency/jitter/loss/quality; values with no data
   always go last) and, on mobile, stacked cards that keep every metric instead
   of hiding columns
-- Terminal-style **micro-interactions**: IP/MAC copied on click with a
+- **Micro-interactions**: IP/MAC copied on click with a
   confirmation, tactile buttons, a tick on the active column and staggered row
   entry — all respecting `prefers-reduced-motion`
 - Proxmox/TrueNAS/AdGuard/Pi-hole panels with pool and guest health, plus an

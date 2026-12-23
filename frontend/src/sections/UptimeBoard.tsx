@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
-import { ArrowDownUp } from 'lucide-react'
+import { ArrowDownUp, Power } from 'lucide-react'
+import Segmented from '@/components/Segmented'
+import { wakeDevice } from '@/lib/wake'
 import { GlassPanel } from '@/components/metrics'
 import UptimeBar from '@/components/UptimeBar'
 import { usePoll } from '@/hooks/useNetscan'
@@ -18,7 +20,7 @@ const WINDOWS = [
 ] as const
 type WindowKey = (typeof WINDOWS)[number]['key']
 
-const TONE_TEXT = { ok: 'text-ok', warn: 'text-warn', bad: 'text-destructive', none: 'text-muted-foreground' }
+const TONE_TEXT = { ok: 'text-foreground', warn: 'text-warn', bad: 'text-destructive', none: 'text-muted-foreground' }
 
 type SortKey = 'availability' | 'name' | 'outages' | 'rtt'
 
@@ -61,31 +63,29 @@ export default function UptimeBoard() {
     }
   }, [data, win])
 
-  const chip = (active: boolean) =>
-    `rounded-none border px-2 py-0.5 font-mono text-[10.5px] uppercase tracking-wider transition-colors ${active ? 'border-primary/60 bg-primary/[0.12] text-primary' : 'border-border text-muted-foreground hover:text-foreground'}`
 
   return (
     <GlassPanel
       title={t('uptimeTitle')}
       right={
-        <div className="flex flex-wrap items-center justify-end gap-1.5">
-          {WINDOWS.map((w) => (
-            <button key={w.key} className={chip(win === w.key)} onClick={() => setWin(w.key)}>
-              {w.key}
-            </button>
-          ))}
-          <span className="mx-1 h-4 w-px bg-border" />
-          {(['all', 'down', 'degraded'] as const).map((f) => (
-            <button key={f} className={chip(filter === f)} onClick={() => setFilter(f)}>
-              {t(f === 'all' ? 'uptimeAll' : f === 'down' ? 'uptimeDown' : 'uptimeDegraded')}
-            </button>
-          ))}
+        <div className="-mb-1.5 flex flex-wrap items-center justify-end gap-x-4">
+          <Segmented label={t('uptimeTimeline', win)} value={win} onChange={setWin} options={WINDOWS.map((w) => ({ value: w.key, label: w.key }))} />
+          <span className="hidden h-4 w-px bg-white/10 sm:block" />
+          <Segmented
+            label={t('uptimeAll')}
+            value={filter}
+            onChange={setFilter}
+            options={(['all', 'down', 'degraded'] as const).map((f) => ({
+              value: f,
+              label: t(f === 'all' ? 'uptimeAll' : f === 'down' ? 'uptimeDown' : 'uptimeDegraded'),
+            }))}
+          />
         </div>
       }
     >
       <PanelError error={error} onRetry={refresh} />
 
-      <div className="mb-4 grid grid-cols-2 gap-3 font-mono text-xs sm:grid-cols-5">
+      <div className="mb-6 grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-5">
         <Stat label={t('uptimeUpNow')} value={`${summary.up} / ${summary.total}`} />
         <Stat
           label={t('uptimeFleet', win)}
@@ -94,7 +94,7 @@ export default function UptimeBoard() {
           hint={t('uptimeFleetHint')}
         />
         <Stat label={t('uptimeCoverage')} value={summary.coverage != null ? `${summary.coverage.toFixed(1)} %` : '—'} hint={t('uptimeCoverageHint')} />
-        <Stat label={t('uptimeOutages24')} value={String(summary.outages24)} cls={summary.outages24 ? 'text-warn' : 'text-ok'} />
+        <Stat label={t('uptimeOutages24')} value={String(summary.outages24)} cls={summary.outages24 ? 'text-warn' : 'text-foreground'} />
         <Stat label={t('uptimeProbe')} value={data ? `${data.interval_s} s · ${t('uptimeSlot', fmtDuration(data.slot_s))}` : '—'} />
       </div>
 
@@ -102,9 +102,9 @@ export default function UptimeBoard() {
 
       {rows.length > 0 && (
         <div className="-mx-1 overflow-x-auto">
-          <table className="w-full min-w-[860px] border-separate border-spacing-y-1 px-1 text-xs">
+          <table className="w-full min-w-[900px] border-collapse px-1 text-[13px]">
             <thead>
-              <tr className="font-mono text-[10.5px] uppercase tracking-[0.1em] text-muted-foreground">
+              <tr className="border-b border-white/[0.07] text-xs text-muted-foreground [&>th]:pb-2.5 [&>th]:font-normal">
                 <th className="text-left font-medium">
                   <SortBtn active={sort === 'name'} onClick={() => setSort('name')}>{t('uptimeDevice')}</SortBtn>
                 </th>
@@ -126,46 +126,53 @@ export default function UptimeBoard() {
               {rows.map((d) => {
                 const w = d.windows[win]
                 return (
-                  <tr key={d.mac} className="bg-white/[0.02] hover:bg-white/[0.045]">
-                    <td className="py-1.5 pl-2">
+                  <tr key={d.mac} className="group border-b border-white/[0.045] transition-colors hover:bg-white/[0.025]">
+                    <td className="py-2.5 pl-2">
                       <button onClick={() => openDeviceDetail(d.mac)} className="flex items-center gap-2 text-left hover:text-primary">
-                        <span
-                          className={`h-2 w-2 shrink-0 ${d.online ? 'bg-ok' : 'bg-destructive'}`}
-                          style={{ boxShadow: d.online ? '0 0 6px #36e09e' : '0 0 6px #ff4a5e' }}
-                        />
+                        <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${d.online ? 'bg-primary' : 'bg-destructive'}`} />
                         <span className="min-w-0">
-                          <span className="block max-w-[180px] truncate font-semibold">{d.name}</span>
-                          {d.name !== d.ip && <span className="block font-mono text-[10.5px] text-muted-foreground">{d.ip}</span>}
+                          <span className="block max-w-[200px] truncate font-medium">{d.name}</span>
+                          {d.name !== d.ip && <span className="block tabular-nums text-[11px] text-muted-foreground">{d.ip}</span>}
                         </span>
                       </button>
+                      {!d.online && (
+                        <button
+                          onClick={() => wakeDevice(d.mac, d.name, t)}
+                          title="Wake-on-LAN"
+                          className="press mt-1.5 ml-3.5 inline-flex items-center gap-1 rounded border border-primary/30 px-1.5 py-0.5 text-[11px] text-primary transition-colors hover:bg-primary/10"
+                        >
+                          <Power className="h-3 w-3" />
+                          {t('wakeShort')}
+                        </button>
+                      )}
                     </td>
-                    <td className="text-right font-mono">
+                    <td className="text-right tabular-nums">
                       <span className={TONE_TEXT[rttTone(d.latency_ms)]}>{fmtMs(d.latency_ms)}</span>
-                      {d.method && <span className="ml-1.5 border border-border px-1 text-[9.5px] text-muted-foreground">{d.method}</span>}
+                      {d.method && <span className="ml-1.5 text-[11px] text-muted-foreground">{d.method}</span>}
                     </td>
                     <td
-                      className="text-right font-mono text-[11px] text-muted-foreground"
+                      className="text-right text-xs text-muted-foreground"
                       title={d.state_since_exact ? (d.state_since ?? '') : t('uptimeSinceHint')}
                     >
                       {d.online ? t('uptimeUpFor') : t('uptimeDownFor')}{' '}
                       {d.state_since ? `${d.state_since_exact ? '' : '≥ '}${fmtAgo(d.state_since)}` : '—'}
                     </td>
-                    <td className="text-right font-mono">
-                      <span className={`font-semibold ${TONE_TEXT[availabilityTone(w.availability_pct)]}`}>
+                    <td className="text-right tabular-nums">
+                      <span className={`font-medium ${TONE_TEXT[availabilityTone(w.availability_pct)]}`}>
                         {fmtAvailability(w.availability_pct)}
                       </span>
-                      <span className="block text-[10px] text-muted-foreground" title={t('uptimeCoverageHint')}>
+                      <span className="block text-[11px] text-muted-foreground" title={t('uptimeCoverageHint')}>
                         {w.coverage_pct != null ? t('uptimeCov', w.coverage_pct.toFixed(1)) : ''}
                       </span>
                     </td>
                     <td className="pl-3">
                       <UptimeBar slots={d.timeline} slotS={data!.slot_s} locale={locale} noDataLabel={t('uptimeNoData')} />
                     </td>
-                    <td className="text-right font-mono">
+                    <td className="text-right tabular-nums">
                       <span className={d.outages_24h ? 'text-warn' : 'text-muted-foreground'}>{d.outages_24h}</span>
                       <span className="text-muted-foreground"> / {d.outages_30d}</span>
                     </td>
-                    <td className="pr-2 text-right font-mono text-muted-foreground">{fmtDuration(d.mttr_s)}</td>
+                    <td className="pr-2 text-right tabular-nums text-muted-foreground">{fmtDuration(d.mttr_s)}</td>
                   </tr>
                 )
               })}
@@ -173,25 +180,25 @@ export default function UptimeBoard() {
           </table>
         </div>
       )}
-      <p className="mt-3 font-mono text-[10.5px] leading-relaxed text-muted-foreground">{t('uptimeLegend')}</p>
+      <p className="mt-4 max-w-4xl text-xs leading-relaxed text-muted-foreground">{t('uptimeLegend')}</p>
     </GlassPanel>
   )
 }
 
 function Stat({ label, value, cls = '', hint }: { label: string; value: string; cls?: string; hint?: string }) {
   return (
-    <div className="border border-border/70 bg-white/[0.02] px-3 py-2" title={hint}>
-      <span className="block text-[10px] uppercase tracking-wider text-muted-foreground">{label}</span>
-      <span className={`text-[15px] font-bold tabular-nums ${cls}`}>{value}</span>
+    <div className="flex flex-col gap-1" title={hint}>
+      <span className="text-xs text-muted-foreground first-letter:uppercase">{label}</span>
+      <span className={`text-[22px] font-light tabular-nums tracking-tight ${cls}`}>{value}</span>
     </div>
   )
 }
 
 function SortBtn({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className={`inline-flex items-center gap-1 hover:text-foreground ${active ? 'text-primary' : ''}`}>
+    <button onClick={onClick} className={`inline-flex items-center gap-1 transition-colors hover:text-foreground ${active ? 'text-foreground' : ''}`}>
       {children}
-      <ArrowDownUp className="h-3 w-3 opacity-60" />
+      <ArrowDownUp className={`h-3 w-3 ${active ? 'text-primary' : 'opacity-50'}`} />
     </button>
   )
 }

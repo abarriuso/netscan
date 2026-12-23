@@ -9,7 +9,7 @@ import PanelError from './PanelError'
 import { useI18n } from '@/i18n/context'
 
 function Sub({ children }: { children: React.ReactNode }) {
-  return <span className="block text-xs text-muted-foreground/80">{children}</span>
+  return <span className="block text-xs leading-relaxed text-muted-foreground">{children}</span>
 }
 
 const rx = (n: NetIface) => n.rx_bytes_per_s ?? n.down_bps
@@ -39,13 +39,13 @@ export default function SystemStatus() {
       right={
         <div className="flex items-center gap-2">
           <span
-            className={`inline-flex items-center gap-1.5 text-xs font-semibold ${online ? 'text-ok' : 'text-destructive'}`}
+            className={`inline-flex items-center gap-1.5 text-xs font-semibold ${online ? 'text-foreground' : 'text-destructive'}`}
           >
-            <span className={`h-1.5 w-1.5 rounded-full ${online ? 'bg-ok' : 'bg-destructive'}`} />
+            <span className={`h-1.5 w-1.5 rounded-full ${online ? 'bg-primary' : 'bg-destructive'}`} />
             {online ? t('connected') : t('disconnected')}
           </span>
           {s?.host && (
-            <Badge variant="outline" className="border-white/15 font-mono text-[10px]">
+            <Badge variant="outline" className="border-0 px-0 text-xs font-normal text-muted-foreground">
               {s.host.hostname}
             </Badge>
           )}
@@ -57,7 +57,7 @@ export default function SystemStatus() {
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
         {/* CPU */}
         <div className="flex flex-col gap-2.5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs text-muted-foreground first-letter:uppercase">
             CPU — {cpuPct.toFixed(0)} %
           </span>
           {s?.cpu?.per_core && s.cpu.per_core.length > 0 && (
@@ -85,8 +85,8 @@ export default function SystemStatus() {
         {/* Memory & disk */}
         <div className="flex flex-col gap-3">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t('memory')}</span>
-            <div className="text-xl font-extrabold leading-tight">
+            <span className="text-xs text-muted-foreground first-letter:uppercase">{t('memory')}</span>
+            <div className="mt-1 text-[28px] font-light leading-tight tracking-tight">
               {fmtBytes(s?.memory?.used)}{' '}
               <span className="text-[13px] font-semibold text-muted-foreground">/ {fmtBytes(s?.memory?.total)}</span>
             </div>
@@ -98,14 +98,14 @@ export default function SystemStatus() {
               <Sub>
                 {t('diskUsed', d.mount, d.percent.toFixed(0))} · {fmtBytes(d.free)} {t('free')}
               </Sub>
-              <Meter percent={d.percent} gradient="sky" />
+              <Meter percent={d.percent} />
             </div>
           ))}
         </div>
 
         {/* Network I/O */}
         <div className="flex flex-col gap-2.5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs text-muted-foreground first-letter:uppercase">
             {t('network')}
             {mainIface ? ` — ${mainIface.name}` : ''}
           </span>
@@ -113,16 +113,16 @@ export default function SystemStatus() {
             <>
               <div className="flex gap-5">
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-[11px] font-bold" style={{ color: 'var(--accent-cyan)' }}>
+                  <span className="text-xs" style={{ color: 'var(--accent-cyan)' }}>
                     ↓ {t('down')}
                   </span>
-                  <span className="text-lg font-extrabold leading-none">{fmtByteRate(rx(mainIface))}</span>
+                  <span className="whitespace-nowrap text-[20px] font-light leading-none tracking-tight">{fmtByteRate(rx(mainIface))}</span>
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <span className="text-[11px] font-bold" style={{ color: 'var(--accent-slate)' }}>
+                  <span className="text-xs" style={{ color: 'var(--accent-slate)' }}>
                     ↑ {t('up')}
                   </span>
-                  <span className="text-lg font-extrabold leading-none">{fmtByteRate(tx(mainIface))}</span>
+                  <span className="whitespace-nowrap text-[20px] font-light leading-none tracking-tight">{fmtByteRate(tx(mainIface))}</span>
                 </div>
               </div>
               <Sub>
@@ -133,17 +133,17 @@ export default function SystemStatus() {
             <Sub>{t('noIface')}</Sub>
           )}
           <Sub>
-            {t('sysGateway')}: <span className="font-mono">{server?.gateway_ip ?? '—'}</span> · {server?.network ?? ''}
+            {t('sysGateway')}: <span className="tabular-nums">{server?.gateway_ip ?? '—'}</span> · {server?.network ?? ''}
           </Sub>
           <Sub>
             {t('sysDiscovery')}:{' '}
-            {server?.privileged ? <span className="text-ok">ARP (admin)</span> : <span className="text-warn">{t('modeSweep')}</span>}
+            {server?.privileged ? <span className="text-foreground">ARP (admin)</span> : <span className="text-warn">{t('modeSweep')}</span>}
           </Sub>
         </div>
 
         {/* Backend */}
         <div className="flex flex-col gap-2.5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">backend</span>
+          <span className="text-xs text-muted-foreground first-letter:uppercase">backend</span>
           <Sub>
             netscan v{server?.version ?? '—'} · uptime {fmtDuration(server?.uptime_seconds)}
           </Sub>
@@ -158,27 +158,27 @@ export default function SystemStatus() {
           </Sub>
           <Sub>
             {server?.ws_clients ?? 0} {t('wsClients')} · {t('sysEvents', server?.events?.events_last_60s ?? 0)} ·{' '}
-            {server?.auth_enabled ? <span className="text-ok">token</span> : <span className="text-warn">{t('noAuth')}</span>}
+            {server?.auth_enabled ? <span className="text-foreground">token</span> : <span className="text-warn">{t('noAuth')}</span>}
           </Sub>
           <Sub>
-            frontend <span className="font-mono text-foreground/80">{fe?.built ? t('built') : t('notBuilt')}</span>
+            frontend <span className="tabular-nums text-foreground/80">{fe?.built ? t('built') : t('notBuilt')}</span>
             {fe?.built_at ? ` · ${new Date(fe.built_at).toLocaleDateString(locale)}` : ''} · host {s?.host?.os ?? '—'} {s?.host?.os_release ?? ''} · python {proc?.python ?? '—'}
           </Sub>
         </div>
       </div>
 
       {others.length > 0 && (
-        <div className="mt-5 space-y-1.5 border-t border-white/10 pt-4">
+        <div className="mt-6 space-y-2 border-t border-white/[0.07] pt-4">
           {others.map((n) => (
             <div key={n.name} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-              <span className="flex w-40 items-center gap-1.5 truncate font-mono" title={n.name}>
-                <Wifi className={`h-3.5 w-3.5 shrink-0 ${n.is_up ? 'text-ok' : 'text-muted-foreground/40'}`} strokeWidth={1.6} />
+              <span className="flex w-40 items-center gap-1.5 truncate tabular-nums" title={n.name}>
+                <Wifi className={`h-3.5 w-3.5 shrink-0 ${n.is_up ? 'text-foreground' : 'text-muted-foreground/40'}`} strokeWidth={1.6} />
                 {n.name}
               </span>
-              <span className="w-32 font-mono text-muted-foreground">{n.ipv4 || '—'}</span>
-              <span className="font-mono text-foreground/80">↓ {fmtByteRate(rx(n))}</span>
-              <span className="font-mono text-muted-foreground">↑ {fmtByteRate(tx(n))}</span>
-              <span className="font-mono text-muted-foreground/70">Σ {fmtBytes(n.bytes_recv + n.bytes_sent)}</span>
+              <span className="w-32 tabular-nums text-muted-foreground">{n.ipv4 || '—'}</span>
+              <span className="tabular-nums text-foreground/80">↓ {fmtByteRate(rx(n))}</span>
+              <span className="tabular-nums text-muted-foreground">↑ {fmtByteRate(tx(n))}</span>
+              <span className="tabular-nums text-muted-foreground">Σ {fmtBytes(n.bytes_recv + n.bytes_sent)}</span>
             </div>
           ))}
         </div>

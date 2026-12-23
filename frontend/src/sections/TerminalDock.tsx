@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronUp, Download, Pause, Play, Search, SquareTerminal, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, CircleX, Download, Pause, Play, Search, SquareTerminal, Trash2, TriangleAlert } from 'lucide-react'
 import { useMergedFeed, useEventStreamConnection, useStreamState } from '@/hooks/useFeed'
 import { clearBack } from '@/lib/eventStream'
 import { clearFront, logFront } from '@/lib/telemetry'
@@ -20,30 +20,6 @@ const GROUPS: { key: string; label: TextKey; sources: string[] }[] = [
   { key: 'tools', label: 'termGroupTools', sources: ['toolbox'] },
   { key: 'logs', label: 'termGroupLogs', sources: ['log', 'system', 'integration', 'stream'] },
 ]
-
-const SOURCE_COLOR: Record<string, string> = {
-  scan: 'text-[#2de2e6]',
-  discovery: 'text-[#4cc9ff]',
-  mdns: 'text-[#4cc9ff]',
-  scheduler: 'text-[#4cc9ff]',
-  ports: 'text-[#36e09e]',
-  nmap: 'text-[#36e09e]',
-  tool: 'text-[#36e09e]',
-  http: 'text-[#c4a7ff]',
-  tls: 'text-[#c4a7ff]',
-  vuln: 'text-[#ff4a5e]',
-  dns: 'text-[#ffbe37]',
-  icmp: 'text-[#ffbe37]',
-  speed: 'text-[#ffbe37]',
-  live: 'text-[#82909c]',
-  api: 'text-[#82909c]',
-  alert: 'text-[#ff2fb9]',
-  security: 'text-[#ff2fb9]',
-  toolbox: 'text-[#2de2e6]',
-  log: 'text-[#ffbe37]',
-  system: 'text-[#e9ecf1]',
-  integration: 'text-[#4cc9ff]',
-}
 
 const LEVEL_RANK: Record<FeedLevel, number> = { debug: 0, info: 1, warning: 2, error: 3 }
 const LEVEL_GLYPH: Record<FeedLevel, string> = { debug: '·', info: '›', warning: '!', error: '✖' }
@@ -90,7 +66,7 @@ function matcher(query: string): ((s: string) => boolean) | null {
 function Line({ line, open, onToggle }: { line: FeedLine; open: boolean; onToggle: () => void }) {
   const hasData = !!line.data && Object.keys(line.data).length > 0
   return (
-    <div className={`group border-l-2 px-2 ${line.level === 'error' ? 'border-l-destructive/70 bg-destructive/[0.06]' : line.level === 'warning' ? 'border-l-warn/60' : 'border-l-transparent'} hover:bg-white/[0.03]`}>
+    <div className={`group px-3 sm:px-4 ${line.level === 'error' ? 'bg-destructive/[0.06]' : ''} hover:bg-white/[0.03]`}>
       <button
         type="button"
         onClick={hasData ? onToggle : undefined}
@@ -98,18 +74,18 @@ function Line({ line, open, onToggle }: { line: FeedLine; open: boolean; onToggl
       >
         <span className="shrink-0 tabular-nums text-muted-foreground/60">{fmtClockMs(line.t)}</span>
         <span
-          className={`w-[22px] shrink-0 text-center text-[10px] font-bold ${line.origin === 'back' ? 'text-primary/80' : 'text-[color:var(--accent-magenta)]/80'}`}
+          className={`w-[22px] shrink-0 text-center text-[10px] font-medium ${line.origin === 'back' ? 'text-foreground/70' : 'text-muted-foreground/70'}`}
           title={line.origin === 'back' ? 'backend' : 'frontend'}
         >
           {line.origin === 'back' ? 'BE' : 'FE'}
         </span>
-        <span className={`w-[78px] shrink-0 truncate ${SOURCE_COLOR[line.source] ?? 'text-muted-foreground'}`}>{line.source}</span>
+        <span className={`w-[78px] shrink-0 truncate text-muted-foreground`}>{line.source}</span>
         <span className={`w-3 shrink-0 text-center ${LEVEL_TEXT[line.level]}`}>{LEVEL_GLYPH[line.level]}</span>
         <span className={`min-w-0 flex-1 whitespace-pre-wrap break-words ${LEVEL_TEXT[line.level]}`}>{line.msg}</span>
         {hasData && <span className="shrink-0 text-[10px] text-muted-foreground/50 opacity-0 group-hover:opacity-100">{open ? '−' : '+'}{'{}'}</span>}
       </button>
       {open && hasData && (
-        <pre className="mb-1 ml-[150px] overflow-x-auto rounded-none border border-border/60 bg-black/40 p-2 text-[11px] text-muted-foreground">
+        <pre className="mb-1 ml-[150px] overflow-x-auto rounded-md border border-border/60 bg-black/40 p-2 text-[11px] text-muted-foreground">
           {JSON.stringify(line.data, null, 2)}
         </pre>
       )}
@@ -253,12 +229,12 @@ export default function TerminalDock() {
 
   const streamPill =
     stream === 'live'
-      ? { cls: 'border-ok/50 text-ok', dot: 'bg-ok', label: t('termLive') }
+      ? { dot: 'bg-primary', label: t('termLive') }
       : stream === 'polling'
-        ? { cls: 'border-warn/50 text-warn', dot: 'bg-warn', label: t('termPolling') }
+        ? { dot: 'bg-warn', label: t('termPolling') }
         : stream === 'offline'
-          ? { cls: 'border-destructive/60 text-destructive', dot: 'bg-destructive', label: t('termOffline') }
-          : { cls: 'border-border text-muted-foreground', dot: 'bg-muted-foreground', label: t('termConnecting') }
+          ? { dot: 'bg-destructive', label: t('termOffline') }
+          : { dot: 'bg-muted-foreground', label: t('termConnecting') }
 
   const toggleGroup = (key: string) =>
     setGroups((g) => {
@@ -269,7 +245,7 @@ export default function TerminalDock() {
     })
 
   const chip = (active: boolean) =>
-    `rounded-none border px-2 py-0.5 text-[10.5px] uppercase tracking-wider transition-colors ${active ? 'border-primary/60 bg-primary/[0.12] text-primary' : 'border-border text-muted-foreground hover:text-foreground'}`
+    `inline-block rounded-full px-2.5 py-1 text-xs transition-colors first-letter:uppercase ${active ? 'bg-white/[0.1] text-foreground' : 'text-muted-foreground hover:text-foreground'}`
 
   return (
     <>
@@ -277,7 +253,7 @@ export default function TerminalDock() {
       <section
         data-tour="terminal"
         aria-label={t('termTitle')}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-primary/30 bg-[rgb(6_8_11/0.97)] font-mono text-[12px] shadow-[0_-8px_24px_rgba(0,0,0,0.45)] backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.07] bg-[rgb(6_8_11/0.92)] text-xs backdrop-blur-xl"
       >
         {open && (
           <div
@@ -289,26 +265,26 @@ export default function TerminalDock() {
         )}
         {/* status bar — always visible */}
         <div className="flex h-[38px] items-center gap-3 px-3 sm:px-4">
-          <button onClick={toggleOpen} className="press flex shrink-0 items-center gap-2 text-primary" aria-expanded={open}>
+          <button onClick={toggleOpen} className="press flex shrink-0 items-center gap-2 text-foreground transition-colors hover:text-primary" aria-expanded={open}>
             <SquareTerminal className="h-4 w-4" />
-            <span className="hidden text-[11px] font-bold uppercase tracking-[0.16em] sm:inline">{t('termTitle')}</span>
+            <span className="hidden text-[13px] first-letter:uppercase sm:inline-block">{t('termTitle')}</span>
             {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
           </button>
-          <span className={`flex shrink-0 items-center gap-1.5 border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${streamPill.cls}`}>
-            <span className={`h-1.5 w-1.5 ${streamPill.dot} ${stream === 'live' ? 'animate-pulse' : ''}`} />
-            {streamPill.label}
+          <span className={"flex shrink-0 items-center gap-2 text-muted-foreground"}>
+            <span className={`h-1.5 w-1.5 rounded-full ${streamPill.dot} ${stream === 'live' ? 'animate-pulse' : ''}`} />
+            <span className="inline-block first-letter:uppercase">{streamPill.label}</span>
           </span>
-          <span className="hidden shrink-0 tabular-nums text-[10.5px] text-muted-foreground md:inline">
+          <span className="hidden shrink-0 tabular-nums text-muted-foreground md:inline">
             BE {counts.be.toLocaleString()} · FE {counts.fe.toLocaleString()} · {t('termRate', perMin)}
           </span>
           <button
             onClick={toggleOpen}
-            className={`min-w-0 flex-1 truncate text-left text-[11.5px] ${last ? LEVEL_TEXT[last.level] : 'text-muted-foreground'}`}
+            className={`min-w-0 flex-1 truncate text-left ${last ? LEVEL_TEXT[last.level] : 'text-muted-foreground'}`}
             title={last?.msg}
           >
             {last ? (
               <>
-                <span className={`mr-2 ${SOURCE_COLOR[last.source] ?? 'text-muted-foreground'}`}>[{last.source}]</span>
+                <span className={`mr-2 text-muted-foreground`}>{last.source}</span>
                 {last.msg}
               </>
             ) : (
@@ -316,24 +292,24 @@ export default function TerminalDock() {
             )}
           </button>
           {counts.warn > 0 && (
-            <span className="shrink-0 border border-warn/50 px-1.5 text-[10px] font-bold tabular-nums text-warn" title="warnings">
-              ! {counts.warn}
+            <span className="flex shrink-0 items-center gap-1 tabular-nums text-warn" title="warnings">
+              <TriangleAlert className="h-3.5 w-3.5" aria-hidden /> {counts.warn}
             </span>
           )}
           {counts.err > 0 && (
-            <span className="shrink-0 border border-destructive/60 px-1.5 text-[10px] font-bold tabular-nums text-destructive" title="errors">
-              ✖ {counts.err}
+            <span className="flex shrink-0 items-center gap-1 tabular-nums text-destructive" title="errors">
+              <CircleX className="h-3.5 w-3.5" aria-hidden /> {counts.err}
             </span>
           )}
-          <kbd className="hidden shrink-0 border border-border px-1.5 text-[10px] text-muted-foreground lg:inline" title={t('termHotkey')}>
+          <kbd className="hidden shrink-0 rounded bg-white/[0.06] px-1.5 py-0.5 font-sans text-[11px] text-muted-foreground lg:inline" title={t('termHotkey')}>
             `
           </kbd>
         </div>
 
         {open && (
-          <div style={{ height: height - 38 }} className="flex flex-col border-t border-border/70">
+          <div style={{ height: height - 38 }} className="flex flex-col border-t border-white/[0.07]">
             {/* toolbar */}
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-border/70 px-3 py-1.5 sm:px-4">
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-white/[0.07] px-3 py-1.5 sm:px-4">
               <button className={chip(groups.size === 0)} onClick={() => setGroups(new Set())}>
                 {t('termGroupAll')}
               </button>
@@ -352,7 +328,7 @@ export default function TerminalDock() {
                 </button>
               ))}
               <div className="ml-auto flex items-center gap-1.5">
-                <label className="flex items-center gap-1 border border-border px-1.5">
+                <label className="flex items-center gap-1.5 rounded-full bg-white/[0.05] px-2.5">
                   <Search className="h-3 w-3 text-muted-foreground" />
                   <input
                     value={query}
@@ -393,7 +369,7 @@ export default function TerminalDock() {
                 const el = e.currentTarget
                 follow.current = el.scrollHeight - el.scrollTop - el.clientHeight < 32
               }}
-              className="min-h-0 flex-1 overflow-y-auto py-1 leading-[1.6]"
+              className="min-h-0 flex-1 overflow-y-auto py-2 font-mono leading-[1.7]"
               role="log"
               aria-live="off"
             >

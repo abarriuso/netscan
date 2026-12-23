@@ -1,7 +1,5 @@
 import { useEffect, useRef } from 'react'
 import { Activity, ChevronDown, CircleHelp, KeyRound, Play } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
-import { Progress } from '@/components/ui/progress'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -93,8 +91,12 @@ export default function Header({ onScanDone, onNavigate }: { onScanDone: () => v
   const toastedStage = useRef<string | null>(null)
   useEffect(() => {
     if (progress.stage === toastedStage.current) return
+    const before = toastedStage.current
     toastedStage.current = progress.stage
     if (progress.stage === 'done') {
+      // On page load the server reports the last scan as 'done': only a scan
+      // seen running here is news.
+      if (before === null || before === 'idle') return
       onScanDone()
       toast.success(t('scanDone'), { description: t('scanDoneDesc', fmtElapsed(elapsed)) })
     } else if (progress.stage.startsWith('error')) {
@@ -143,44 +145,45 @@ export default function Header({ onScanDone, onNavigate }: { onScanDone: () => v
   const runtime = caps?.runtime
   const connected = apiUp && stream !== 'offline'
 
+  const iconBtn =
+    'press flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground'
+
   return (
-    <header className="glass hud flex flex-wrap items-center justify-between gap-4 px-6 py-3.5">
-      <div className="flex items-center gap-3">
-        <Logo size={40} animated />
-        <div className="flex flex-col leading-tight">
-          <span className="font-display text-[19px] font-extrabold tracking-tight">
-            NetScan<span className="text-primary">.</span>
-          </span>
-          <span className="font-mono text-[10px] font-medium uppercase tracking-[0.22em] text-muted-foreground">
-            // Homelab Monitor
-          </span>
+    <header className="flex min-h-[60px] flex-wrap items-center justify-between gap-x-6 gap-y-2 py-2.5">
+      <div className="flex min-w-0 items-center gap-3">
+        <Logo size={26} animated />
+        <div className="flex items-baseline gap-2.5">
+          <span className="text-[15px] font-semibold tracking-tight">NetScan</span>
+          <span className="hidden text-xs text-muted-foreground lg:inline">{t('heroTagline')}</span>
         </div>
         {runtime && (
           <span
             data-tour="mode"
             title={runtime.privileged ? t('modeArpTitle') : t('modeSweepTitle')}
-            className={`ml-2 hidden border px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider md:inline ${runtime.privileged ? 'border-ok/50 text-ok' : 'border-warn/50 text-warn'}`}
+            className="ml-2 hidden items-center gap-1.5 text-xs text-muted-foreground md:flex"
           >
-            {runtime.privileged ? t('modeArp') : t('modeSweep')} · ICMP {runtime.icmp_backend}
+            <i className={`h-1.5 w-1.5 rounded-full ${runtime.privileged ? 'bg-primary' : 'bg-warn'}`} />
+            {runtime.privileged ? t('modeArp') : t('modeSweep')}
+            <span className="tabular-nums text-[11px] text-muted-foreground/80">ICMP {runtime.icmp_backend}</span>
           </span>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {(scanning || isError) && (
-          <div className="flex w-[22rem] max-w-full flex-col gap-1">
-            <div className="flex items-center justify-between font-mono text-xs text-muted-foreground">
-              <span className="flex min-w-0 items-center gap-1.5">
+          <div className="flex w-[24rem] max-w-full flex-col gap-1">
+            <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+              <span className="flex min-w-0 items-center gap-2">
                 {isError ? (
-                  <Badge variant="destructive" className="min-w-0 truncate rounded-none font-mono text-xs" title={errorText}>
+                  <span className="truncate text-destructive" title={errorText}>
                     {t('scanFailedShort')}: {errorText}
-                  </Badge>
+                  </span>
                 ) : (
                   <>
-                    <Activity className="h-3 w-3 shrink-0 animate-pulse text-[color:var(--accent-cyan)]" />
-                    <span className="truncate uppercase tracking-wide">{label}</span>
+                    <Activity className="h-3.5 w-3.5 shrink-0 text-primary" />
+                    <span className="truncate text-foreground">{label}</span>
                     {progress.total > 0 && (
-                      <span className="shrink-0 tabular-nums text-[10px]">
+                      <span className="shrink-0 tabular-nums">
                         {progress.done}/{progress.total}
                       </span>
                     )}
@@ -188,29 +191,25 @@ export default function Header({ onScanDone, onNavigate }: { onScanDone: () => v
                 )}
               </span>
               {!isError && (
-                <span className="flex shrink-0 items-center gap-1.5 tabular-nums">
+                <span className="flex shrink-0 items-center gap-2 tabular-nums">
                   {degraded && (
-                    <span
-                      title={t('fallbackTitle')}
-                      className="rounded-none border border-warn/50 px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-warn"
-                    >
+                    <span title={t('fallbackTitle')} className="text-warn">
                       fallback
                     </span>
                   )}
-                  <span className="text-muted-foreground/60">{fmtElapsed(elapsed)}</span>
-                  {eta != null && <span className="text-muted-foreground/60" title="ETA">~{fmtDuration(eta)}</span>}
-                  {pct}%
+                  <span>{fmtElapsed(elapsed)}</span>
+                  {eta != null && <span title="ETA">~{fmtDuration(eta)}</span>}
+                  <span className="text-foreground">{pct}%</span>
                 </span>
               )}
             </div>
-            <Progress value={isError ? 100 : pct} className={`h-1 rounded-none ${isError ? '[&>div]:bg-destructive' : ''}`} />
             {scanning && lastScanLine && (
               <button
                 onClick={() => onNavigate?.('live')}
                 title={lastScanLine.msg}
-                className="truncate text-left font-mono text-[10.5px] text-muted-foreground/80 hover:text-foreground"
+                className="truncate text-left tabular-nums text-[11px] text-muted-foreground transition-colors hover:text-foreground"
               >
-                <span className="text-primary/70">[{lastScanLine.source}]</span> {lastScanLine.msg}
+                <span className="text-primary/80">{lastScanLine.source}</span> {lastScanLine.msg}
               </button>
             )}
           </div>
@@ -218,71 +217,49 @@ export default function Header({ onScanDone, onNavigate }: { onScanDone: () => v
 
         <span
           title={apiUp ? t(`stream_${stream}` as const) : t('apiDown')}
-          className={`flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider ${connected ? (stream === 'live' ? 'text-ok' : 'text-warn') : 'text-destructive'}`}
+          className={`flex items-center gap-2 text-xs font-medium ${connected ? (stream === 'live' ? 'text-foreground' : 'text-warn') : 'text-destructive'}`}
         >
-          <span
-            className={`h-[7px] w-[7px] bg-current ${connected ? 'animate-pulse' : ''}`}
-            style={{ boxShadow: '0 0 8px currentColor' }}
-          />
-          {connected ? <span className="caret">{stream === 'live' ? 'Live' : 'Polling'}</span> : 'Offline'}
+          <span className={`h-1.5 w-1.5 rounded-full ${connected && stream === 'live' ? 'bg-primary text-primary' : 'bg-current'} ${connected ? 'pulse-dot' : ''}`} />
+          {connected ? (stream === 'live' ? 'Live' : 'Polling') : 'Offline'}
         </span>
 
-        <button
-          onClick={() => setLang(lang === 'en' ? 'es' : 'en')}
-          title={t('switchToLabel')}
-          aria-label={t('switchToLabel')}
-          lang={lang === 'en' ? 'es' : 'en'}
-          className="press flex h-9 shrink-0 items-center justify-center rounded-none border border-border px-2.5 font-mono text-xs font-semibold text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary"
-        >
-          {t('switchTo')}
-        </button>
-
-        <button
-          onClick={startTour}
-          title={t('tourReplay')}
-          aria-label={t('tourReplay')}
-          className="press flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-border text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary"
-        >
-          <CircleHelp className="h-4 w-4" />
-        </button>
-
-        <button
-          onClick={requestTokenDialog}
-          title={t('apiToken')}
-          aria-label={t('apiToken')}
-          className="press flex h-9 w-9 shrink-0 items-center justify-center rounded-none border border-border text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary"
-        >
-          <KeyRound className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-0.5">
+          <button
+            onClick={() => setLang(lang === 'en' ? 'es' : 'en')}
+            title={t('switchToLabel')}
+            aria-label={t('switchToLabel')}
+            lang={lang === 'en' ? 'es' : 'en'}
+            className={`${iconBtn} w-auto px-2 text-xs font-medium`}
+          >
+            {t('switchTo')}
+          </button>
+          <button onClick={startTour} title={t('tourReplay')} aria-label={t('tourReplay')} className={iconBtn}>
+            <CircleHelp className="h-4 w-4" />
+          </button>
+          <button onClick={requestTokenDialog} title={t('apiToken')} aria-label={t('apiToken')} className={iconBtn}>
+            <KeyRound className="h-4 w-4" />
+          </button>
+        </div>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               data-tour="scan"
               disabled={scanning}
-              className="flex items-center gap-2 rounded-none bg-primary px-4 py-2.5 font-mono text-[12.5px] font-bold uppercase tracking-wider text-primary-foreground shadow-hard-cyan transition-[filter,transform,box-shadow] duration-150 hover:-translate-x-[1px] hover:-translate-y-[1px] hover:brightness-110 hover:shadow-[6px_6px_0_0_rgba(45,226,230,0.28)] active:translate-x-0 active:translate-y-0 disabled:opacity-50 disabled:hover:brightness-100"
+              className="press flex h-9 items-center gap-2 rounded-md bg-primary pl-3.5 pr-2.5 text-[13px] font-semibold text-primary-foreground transition-[filter] hover:brightness-110 disabled:opacity-50"
             >
-              <Play className="h-3.5 w-3.5" />
+              <Play className="h-3.5 w-3.5 fill-current" />
               {scanning ? t('scanning') : t('runScan')}
-              <ChevronDown className="h-3.5 w-3.5" />
+              <ChevronDown className="h-3.5 w-3.5 opacity-70" />
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="end"
-            className="w-96 rounded-none border-border bg-popover text-foreground shadow-hard-lg"
-          >
-            <DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-              {t('menuScans')}
-            </DropdownMenuLabel>
+          <DropdownMenuContent align="end" className="w-96 rounded-lg border-white/10 bg-popover/95 p-1.5 text-foreground shadow-hard-lg backdrop-blur-xl">
+            <DropdownMenuLabel className="px-2 text-xs font-normal text-muted-foreground">{t('menuScans')}</DropdownMenuLabel>
             {SCANS.map((action) => (
-              <DropdownMenuItem
-                key={action.nameKey ?? action.name}
-                onSelect={() => run(action)}
-                className="items-start gap-3 py-2.5"
-              >
-                <Play className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <DropdownMenuItem key={action.nameKey ?? action.name} onSelect={() => run(action)} className="items-start gap-3 rounded-md py-2.5">
+                <Play className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1">
-                  <div className="font-mono text-sm font-medium lowercase">{nameOf(action)}</div>
+                  <div className="text-sm font-medium">{nameOf(action)}</div>
                   <p className="mt-0.5 text-xs text-muted-foreground">{t(action.descKey)}</p>
                 </div>
                 {action.shortcut && (
@@ -293,10 +270,8 @@ export default function Header({ onScanDone, onNavigate }: { onScanDone: () => v
               </DropdownMenuItem>
             ))}
 
-            <DropdownMenuSeparator />
-            <DropdownMenuLabel className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-              {t('menuTools')}
-            </DropdownMenuLabel>
+            <DropdownMenuSeparator className="bg-white/10" />
+            <DropdownMenuLabel className="px-2 text-xs font-normal text-muted-foreground">{t('menuTools')}</DropdownMenuLabel>
             {TOOLS.map((action) => {
               const available = isAvailable(action.requires)
               return (
@@ -304,15 +279,15 @@ export default function Header({ onScanDone, onNavigate }: { onScanDone: () => v
                   key={action.stage}
                   disabled={!available}
                   onSelect={() => run(action)}
-                  className="items-start gap-3 py-2.5"
+                  className="items-start gap-3 rounded-md py-2.5"
                 >
                   <Play className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   <div className="min-w-0 flex-1">
-                    <div className="font-mono text-sm font-medium lowercase">{nameOf(action)}</div>
+                    <div className="tabular-nums text-[13px]">{nameOf(action)}</div>
                     <p className="mt-0.5 text-xs text-muted-foreground">{t(action.descKey)}</p>
                   </div>
                   {!available && (
-                    <span className="shrink-0 rounded border border-border px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground">
+                    <span className="shrink-0 rounded border border-white/10 px-1.5 py-0.5 text-[10px] text-muted-foreground">
                       {t('notInstalled')}
                     </span>
                   )}
@@ -322,6 +297,16 @@ export default function Header({ onScanDone, onNavigate }: { onScanDone: () => v
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      {/* The scan's progress as a hairline of light along the bottom of the bar. */}
+      {(scanning || isError) && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-[-1px] h-[2px] overflow-hidden" aria-hidden="true">
+          <div
+            className={`h-full transition-[width] duration-700 ease-out ${isError ? 'bg-destructive' : 'bg-primary'}`}
+            style={{ width: `${isError ? 100 : Math.max(pct, 2)}%` }}
+          />
+        </div>
+      )}
     </header>
   )
 }

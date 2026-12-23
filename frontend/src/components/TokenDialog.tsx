@@ -56,7 +56,7 @@ export default function TokenDialog() {
         <DialogHeader>
           <div className="flex items-center gap-2.5">
             <div
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none bg-primary"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary"
             >
               <KeyRound className="h-4 w-4 text-primary-foreground" />
             </div>
@@ -88,14 +88,14 @@ export default function TokenDialog() {
         <DialogFooter>
           <button
             onClick={dismiss}
-            className="rounded-none px-4 py-2 font-mono text-[12px] font-medium uppercase tracking-wider text-muted-foreground transition-colors hover:text-foreground"
+            className="rounded-md px-4 py-2 text-[13px] font-medium first-letter:uppercase text-muted-foreground transition-colors hover:text-foreground"
           >
             {required ? t('notNow') : t('cancel')}
           </button>
           <button
             onClick={save}
             disabled={!value.trim()}
-            className="rounded-none bg-primary px-4 py-2 font-mono text-[12px] font-bold uppercase tracking-wider text-primary-foreground shadow-hard-cyan transition-[filter,transform] duration-150 hover:brightness-110 active:translate-x-0 disabled:opacity-50 disabled:hover:brightness-100"
+            className="rounded-md bg-primary px-4 py-2 text-[13px] first-letter:uppercase text-primary-foreground transition-[filter,transform] duration-150 hover:brightness-110 active:translate-x-0 disabled:opacity-50 disabled:hover:brightness-100"
           >
             {t('save')}
           </button>

@@ -109,8 +109,8 @@ It is the tab in the screenshot at the top of this README.
 
 - **Latency radar**: the gateway in the centre; each device at a distance equal
   to its live RTT on a log scale (rings at 0.5 / 1 / 5 / 20 / 100 ms). Sector
-  and colour = role, node size = open ports, pulsing ring = high/critical risk,
-  red dot = not trusted, dashed = offline. Drag to pan, wheel to zoom, labels
+  and icon = role, node size = open ports, pulsing ring = high/critical risk,
+  amber dot = not trusted, dashed = offline. Drag to pan, wheel to zoom, labels
   by name, IP or none; click a node for its profile.
 - **IP address map** of the scanned subnet: every address coloured as network,
   broadcast, gateway, this host, in use (online/offline) or free, with

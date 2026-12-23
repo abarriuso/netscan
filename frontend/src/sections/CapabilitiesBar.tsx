@@ -15,21 +15,20 @@ export default function CapabilitiesBar() {
   return (
     <GlassPanel title={t('capsTitle')} meta={total ? t('capsMeta', available, total) : undefined}>
       <PanelError error={error} />
-      <div className="flex flex-wrap gap-2.5">
+      <div className="flex flex-wrap gap-x-8 gap-y-3">
         {Object.entries(tools).map(([key, tool]) => (
           <TooltipProvider key={key}>
             <Tooltip>
               <TooltipTrigger>
                 <span
-                  className={`flex items-center gap-2 rounded-none border px-3.5 py-2.5 font-mono text-[12px] font-semibold uppercase tracking-wide ${
+                  className={`flex items-center gap-2 text-[13px] ${
                     tool.available
-                      ? 'border-primary/40 bg-primary/[0.06] text-foreground shadow-[inset_0_0_0_1px_rgba(45,226,230,0.08)]'
-                      : 'border-border bg-secondary/40 opacity-40'
+                      ? 'text-foreground'
+                      : 'text-muted-foreground'
                   }`}
                 >
                   <span
-                    className={`h-1.5 w-1.5 ${tool.available ? 'bg-primary' : 'bg-muted-foreground'}`}
-                    style={tool.available ? { boxShadow: '0 0 6px var(--accent-cyan)' } : undefined}
+                    className={`h-1.5 w-1.5 rounded-full ${tool.available ? 'bg-primary' : 'bg-white/20'}`}
                   />
                   {key}
                 </span>

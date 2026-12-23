@@ -20,7 +20,7 @@ function StatLine({ label, value, valueClass }: { label: string; value: React.Re
   return (
     <div className="flex items-center justify-between border-b border-white/[0.06] py-[7px] text-[12.5px] last:border-none">
       <span className="text-muted-foreground">{label}</span>
-      <span className={`font-bold ${valueClass ?? ''}`}>{value}</span>
+      <span className={`font-medium ${valueClass ?? ''}`}>{value}</span>
     </div>
   )
 }
@@ -62,7 +62,7 @@ function IntegrationManager({ onChanged }: { onChanged: () => void }) {
       right={
         <button
           onClick={openCreate}
-          className="flex items-center gap-1.5 rounded-none bg-primary px-3 py-1.5 font-mono text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-hard-cyan transition-[filter,transform,box-shadow] hover:-translate-x-[1px] hover:-translate-y-[1px] hover:brightness-110"
+          className="flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 tabular-nums text-xs first-letter:uppercase text-primary-foreground transition-[filter,transform,box-shadow] hover:-translate-x-[1px] hover:-translate-y-[1px] hover:brightness-110"
         >
           <Plus className="h-3.5 w-3.5" />
           {t('add')}
@@ -83,14 +83,14 @@ function IntegrationManager({ onChanged }: { onChanged: () => void }) {
           >
             <div className="flex min-w-0 items-center gap-2.5">
               <span
-                className={`h-[7px] w-[7px] shrink-0 rounded-full ${item.enabled ? 'bg-ok' : 'bg-muted-foreground/40'}`}
+                className={`h-[7px] w-[7px] shrink-0 rounded-full ${item.enabled ? 'bg-primary' : 'bg-muted-foreground/40'}`}
               />
               <span className="truncate font-medium">{item.name}</span>
-              <span className="shrink-0 rounded border border-white/10 px-1.5 py-0.5 font-mono text-[9.5px] text-muted-foreground">
+              <span className="shrink-0 text-xs text-muted-foreground">
                 {kindLabel(item.kind)}
               </span>
               {!item.editable && (
-                <span className="shrink-0 font-mono text-[9.5px] text-muted-foreground">{t('definedInConfig')}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{t('definedInConfig')}</span>
               )}
             </div>
             {item.editable && (
@@ -136,19 +136,19 @@ export default function Integrations() {
   }
 
   return (
-    <div className="space-y-[18px]">
+    <div className="space-y-12">
       <IntegrationManager onChanged={refreshAll} />
 
-      <div className="grid gap-[18px] lg:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2 xl:grid-cols-4">
         {/* Proxmox */}
         <GlassPanel title="Proxmox VE" meta={pve?.[0]?.name}>
           <PanelError error={pveError} />
           {(pve ?? []).length === 0 && !pveError && <p className="text-sm text-muted-foreground">{t('noInstances')}</p>}
           {(pve ?? []).map((inst) =>
             inst.error ? (
-              <div key={inst.name} className="rounded-none border border-destructive/40 p-3 text-xs">
+              <div key={inst.name} className="rounded-md border border-destructive/40 p-3 text-xs">
                 <span className="font-semibold">{inst.name}</span>
-                <span className="ml-2 rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold text-white">error</span>
+                <span className="ml-2 text-xs font-normal text-destructive">error</span>
                 <p className="mt-1 text-muted-foreground">{inst.error}</p>
               </div>
             ) : (
@@ -157,8 +157,7 @@ export default function Integrations() {
                   <div key={g.vmid} className="flex items-center justify-between py-1.5 text-[12.5px]">
                     <span className="flex items-center gap-2">
                       <span
-                        className={`h-[7px] w-[7px] rounded-full ${g.status === 'running' ? 'bg-ok' : 'bg-muted-foreground/40'}`}
-                        style={g.status === 'running' ? { boxShadow: '0 0 6px var(--ok, #34d399)' } : undefined}
+                        className={`h-[7px] w-[7px] rounded-full ${g.status === 'running' ? 'bg-primary' : 'bg-muted-foreground/40'}`}
                       />
                       {g.name ?? `${g.type}-${g.vmid}`}
                     </span>
@@ -181,9 +180,9 @@ export default function Integrations() {
           {(tnas ?? []).length === 0 && !tnasError && <p className="text-sm text-muted-foreground">{t('noInstances')}</p>}
           {(tnas ?? []).map((inst) =>
             inst.error ? (
-              <div key={inst.name} className="rounded-none border border-destructive/40 p-3 text-xs">
+              <div key={inst.name} className="rounded-md border border-destructive/40 p-3 text-xs">
                 <span className="font-semibold">{inst.name}</span>
-                <span className="ml-2 rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold text-white">error</span>
+                <span className="ml-2 text-xs font-normal text-destructive">error</span>
                 <p className="mt-1 text-muted-foreground">{inst.error}</p>
               </div>
             ) : (
@@ -195,12 +194,12 @@ export default function Integrations() {
                       <StatLine
                         label={`Pool: ${pool.name}`}
                         value={pool.status}
-                        valueClass={pool.status === 'ONLINE' ? 'text-ok' : 'text-destructive'}
+                        valueClass={pool.status === 'ONLINE' ? '' : 'text-destructive'}
                       />
                       {pool.size ? (
                         <div className="pb-1">
                           <StatLine label={t('usedCapacity')} value={`${formatBytes(pool.allocated)} / ${formatBytes(pool.size)}`} />
-                          <Meter percent={used} gradient="sky" />
+                          <Meter percent={used} />
                         </div>
                       ) : null}
                     </div>
@@ -211,7 +210,7 @@ export default function Integrations() {
                 <StatLine
                   label="Pools OK"
                   value={`${inst.pools_healthy}/${inst.pools_total}`}
-                  valueClass={inst.pools_healthy === inst.pools_total ? 'text-ok' : 'text-destructive'}
+                  valueClass={inst.pools_healthy === inst.pools_total ? '' : 'text-destructive'}
                 />
                 {(inst.alerts ?? []).length > 0 && (
                   <StatLine label={t('systemAlerts')} value={inst.alerts!.length} valueClass="text-destructive" />
@@ -227,9 +226,9 @@ export default function Integrations() {
           {(ag ?? []).length === 0 && !agError && <p className="text-sm text-muted-foreground">{t('noInstances')}</p>}
           {(ag ?? []).map((inst) =>
             inst.error ? (
-              <div key={inst.name} className="rounded-none border border-destructive/40 p-3 text-xs">
+              <div key={inst.name} className="rounded-md border border-destructive/40 p-3 text-xs">
                 <span className="font-semibold">{inst.name}</span>
-                <span className="ml-2 rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold text-white">error</span>
+                <span className="ml-2 text-xs font-normal text-destructive">error</span>
                 <p className="mt-1 text-muted-foreground">{inst.error}</p>
               </div>
             ) : (
@@ -245,7 +244,7 @@ export default function Integrations() {
                     percent={
                       inst.num_dns_queries ? ((inst.num_blocked_filtering ?? 0) / inst.num_dns_queries) * 100 : 0
                     }
-                    gradient="teal"
+                   
                   />
                 </div>
                 <StatLine
@@ -273,9 +272,9 @@ export default function Integrations() {
           {(ph ?? []).length === 0 && !phError && <p className="text-sm text-muted-foreground">{t('noInstances')}</p>}
           {(ph ?? []).map((inst) =>
             inst.error ? (
-              <div key={inst.name} className="rounded-none border border-destructive/40 p-3 text-xs">
+              <div key={inst.name} className="rounded-md border border-destructive/40 p-3 text-xs">
                 <span className="font-semibold">{inst.name}</span>
-                <span className="ml-2 rounded-full bg-destructive px-2 py-0.5 text-[10px] font-bold text-white">error</span>
+                <span className="ml-2 text-xs font-normal text-destructive">error</span>
                 <p className="mt-1 text-muted-foreground">{inst.error}</p>
               </div>
             ) : (
@@ -287,7 +286,7 @@ export default function Integrations() {
                   valueClass="text-[color:var(--pink)]"
                 />
                 <div className="py-1">
-                  <Meter percent={inst.percent_blocked ?? 0} gradient="teal" />
+                  <Meter percent={inst.percent_blocked ?? 0} />
                 </div>
                 <StatLine label={t('blockRate')} value={`${(inst.percent_blocked ?? 0).toFixed(1)}%`} />
                 <StatLine label={t('domainsListed')} value={(inst.domains_being_blocked ?? 0).toLocaleString()} />
@@ -314,20 +313,20 @@ export default function Integrations() {
 ${b.error}` : b.url}
                 target="_blank"
                 rel="noreferrer"
-                className="flex flex-col items-center gap-2 rounded-none border border-border bg-secondary/60 p-3 text-center transition-colors hover:border-primary/50 hover:bg-secondary"
+                className="flex flex-col items-center gap-2 rounded-lg p-3 text-center transition-colors hover:bg-white/[0.04]"
               >
-                <div className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-none bg-white/10">
+                <div className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-md bg-white/10">
                   {b.logo_url ? (
                     <img src={b.logo_url} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="font-mono text-xs font-bold text-muted-foreground">{b.name.slice(0, 2).toUpperCase()}</span>
+                    <span className="tabular-nums text-xs font-bold text-muted-foreground">{b.name.slice(0, 2).toUpperCase()}</span>
                   )}
                   <span
-                    className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card ${b.status === 'up' ? 'bg-ok' : 'bg-destructive'}`}
+                    className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card ${b.status === 'up' ? 'bg-primary' : 'bg-destructive'}`}
                   />
                 </div>
-                <span className="truncate text-[11px] font-medium">{b.name}</span>
-                <span className={`font-mono text-[10px] ${b.status === 'up' ? 'text-muted-foreground' : 'text-destructive'}`}>
+                <span className="max-w-full truncate text-[13px] font-medium">{b.name}</span>
+                <span className={`text-xs tabular-nums ${b.status === 'up' ? 'text-muted-foreground' : 'text-destructive'}`}>
                   {b.status === 'up' ? `${b.http_status ?? ''} · ${fmtMs(b.ms)}` : t('bookmarkDown')}
                 </span>
               </a>

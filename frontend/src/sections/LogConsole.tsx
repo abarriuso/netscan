@@ -15,7 +15,7 @@ const LEVEL_CLASS: Record<string, string> = {
  *  "2026-08-28 17:07:33,587 INFO netscan: ...". */
 function levelClass(line: string): string {
   const m = line.match(/\s(DEBUG|INFO|WARNING|ERROR|CRITICAL)\s/)
-  return (m && LEVEL_CLASS[m[1]]) || 'text-[color:var(--teal)]'
+  return (m && LEVEL_CLASS[m[1]]) || 'text-muted-foreground'
 }
 
 /** Live tail of netscan.log — what the backend is doing right now, without
@@ -41,7 +41,7 @@ export default function LogConsole() {
           const el = e.currentTarget
           wasAtBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24
         }}
-        className="max-h-[210px] overflow-y-auto rounded-none border border-border bg-black/50 p-3.5 font-mono text-[12px] leading-[1.85]"
+        className="max-h-[320px] overflow-y-auto font-mono text-xs leading-[1.85]"
       >
         {lines.length === 0 ? (
           <p className="text-muted-foreground">{t('noActivity')}</p>

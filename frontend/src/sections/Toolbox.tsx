@@ -18,7 +18,7 @@ import type {
 import { useI18n, type TextKey } from '@/i18n/context'
 
 const input =
-  'h-8 min-w-0 flex-1 rounded-none border border-border bg-secondary px-2 font-mono text-xs outline-none focus:border-primary/60'
+  'h-8 min-w-0 flex-1 rounded-md border border-border bg-secondary px-2 tabular-nums text-xs outline-none focus:border-primary/60'
 
 function useRunner<T>() {
   const [result, setResult] = useState<T | null>(null)
@@ -76,14 +76,14 @@ function ToolCard({
         <button
           type="submit"
           disabled={busy}
-          className="press flex h-8 items-center gap-1.5 rounded-none bg-primary px-3 font-mono text-[11px] font-bold uppercase tracking-wider text-primary-foreground disabled:opacity-50"
+          className="press flex h-8 items-center gap-1.5 rounded-md bg-white/[0.08] px-3 text-xs first-letter:uppercase text-foreground transition-colors hover:bg-white/[0.14] disabled:opacity-50"
         >
           {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
           {busy ? t('toolRunning') : t('toolRun')}
         </button>
       </form>
-      {error && <p className="mt-3 border-l-2 border-destructive pl-2 font-mono text-xs text-destructive">{error}</p>}
-      {children && <div className="mt-3 font-mono text-xs">{children}</div>}
+      {error && <p className="mt-3 text-xs text-destructive">{error}</p>}
+      {children && <div className="mt-3 tabular-nums text-xs">{children}</div>}
     </GlassPanel>
   )
 }
@@ -134,7 +134,7 @@ function PingTool() {
               ['IP', `${r.result.ip}${r.result.dns_ms ? ` (DNS ${fmtMs(r.result.dns_ms)})` : ''}`],
               ['min / avg / max', `${fmtMs(r.result.min_ms)} / ${fmtMs(r.result.avg_ms)} / ${fmtMs(r.result.max_ms)}`],
               ['stddev · jitter', `${fmtMs(r.result.stddev_ms)} · ${fmtMs(r.result.jitter_ms)}`],
-              ['loss', <span className={r.result.loss_pct ? 'text-warn' : 'text-ok'}>{r.result.loss_pct} %</span>],
+              ['loss', <span className={r.result.loss_pct ? 'text-warn' : 'text-foreground'}>{r.result.loss_pct} %</span>],
             ]}
           />
           <div className="mt-2 flex h-10 items-end gap-[3px]">
@@ -203,7 +203,7 @@ function DnsTool() {
       {r.result && (
         <>
           <p>
-            <span className={r.result.rcode === 'NOERROR' ? 'text-ok' : 'text-warn'}>{r.result.rcode}</span> · {fmtMs(r.result.ms)} · @{r.result.server}
+            <span className={r.result.rcode === 'NOERROR' ? 'text-foreground' : 'text-warn'}>{r.result.rcode}</span> · {fmtMs(r.result.ms)} · @{r.result.server}
             {r.result.authoritative ? ' · AA' : ''}
             {r.result.truncated ? ' · TC' : ''}
           </p>
@@ -232,7 +232,7 @@ function DnsBenchTool() {
                 <td className="py-0.5">{i === 0 && x.median_ms != null ? '🏁 ' : ''}{x.server}</td>
                 <td className="w-24 text-right">{fmtMs(x.median_ms)}</td>
                 <td className="w-16 text-right text-muted-foreground">{x.answered}/{x.rounds}</td>
-                <td className="w-28 pl-2"><Bar value={x.median_ms} max={max} cls={i === 0 ? 'bg-ok' : 'bg-primary'} /></td>
+                <td className="w-28 pl-2"><Bar value={x.median_ms} max={max} cls={i === 0 ? 'bg-primary' : 'bg-white/30'} /></td>
               </tr>
             ))}
           </tbody>
@@ -262,7 +262,7 @@ function TcpTool() {
       {r.result && (
         <KV
           rows={[
-            ['state', <span className={r.result.open ? 'text-ok' : 'text-destructive'}>{r.result.open ? 'open' : 'closed/filtered'}</span>],
+            ['state', <span className={r.result.open ? 'text-foreground' : 'text-destructive'}>{r.result.open ? 'open' : 'closed/filtered'}</span>],
             ['connect', r.result.connect_ms.map((v) => fmtMs(v)).join(' · ')],
             ['avg', fmtMs(r.result.avg_ms)],
             ['banner', r.result.banner || '—'],
@@ -296,7 +296,7 @@ function PortScanTool() {
           <p className="text-muted-foreground">{t('toolPortsSummary', r.result.open.length, r.result.scanned)}</p>
           <div className="mt-1 flex flex-wrap gap-1">
             {r.result.open.map((p) => (
-              <span key={p.port} className="border border-primary/40 bg-primary/[0.12] px-1.5 py-0.5 text-primary">
+              <span key={p.port} className="bg-white/[0.06] px-1.5 py-0.5 text-foreground">
                 {p.port} <span className="text-muted-foreground">{p.service}</span>
               </span>
             ))}
@@ -308,11 +308,11 @@ function PortScanTool() {
 }
 
 const PHASES: { key: keyof HttpCheckResult['timing']; label: string; cls: string }[] = [
-  { key: 'dns_ms', label: 'DNS', cls: 'bg-[#ffbe37]' },
-  { key: 'connect_ms', label: 'TCP', cls: 'bg-[#36e09e]' },
-  { key: 'tls_ms', label: 'TLS', cls: 'bg-[#c4a7ff]' },
+  { key: 'dns_ms', label: 'DNS', cls: 'bg-[#5b6573]' },
+  { key: 'connect_ms', label: 'TCP', cls: 'bg-[#0b6f78]' },
+  { key: 'tls_ms', label: 'TLS', cls: 'bg-[#1aa3aa]' },
   { key: 'ttfb_ms', label: 'TTFB', cls: 'bg-[#2de2e6]' },
-  { key: 'transfer_ms', label: 'transfer', cls: 'bg-[#4cc9ff]' },
+  { key: 'transfer_ms', label: 'transfer', cls: 'bg-[#d8e6f0]' },
 ]
 
 function HttpTool() {
@@ -324,7 +324,7 @@ function HttpTool() {
       {r.result && (
         <>
           <p>
-            <span className={r.result.status != null && r.result.status < 400 ? 'text-ok' : 'text-destructive'}>
+            <span className={r.result.status != null && r.result.status < 400 ? 'text-foreground' : 'text-destructive'}>
               {r.result.status != null ? `HTTP/${r.result.http_version} ${r.result.status} ` : ''}
               {r.result.reason}
             </span>{' '}
@@ -383,7 +383,7 @@ function TlsTool() {
           rows={[
             ['protocol', `${r.result.version} · ${r.result.cipher} (${r.result.cipher_bits} bit) · ALPN ${r.result.alpn ?? '—'}`],
             ['timing', `connect ${fmtMs(r.result.connect_ms)} · handshake ${fmtMs(r.result.handshake_ms)}`],
-            ['trust', <span className={r.result.trusted ? 'text-ok' : 'text-warn'}>{r.result.trusted ? 'trusted (system store)' : r.result.trust_error}</span>],
+            ['trust', <span className={r.result.trusted ? 'text-foreground' : 'text-warn'}>{r.result.trusted ? 'trusted (system store)' : r.result.trust_error}</span>],
             ['subject', r.result.certificate.subject],
             ['issuer', r.result.certificate.issuer],
             ['SAN', r.result.certificate.san.join(', ') || '—'],
@@ -441,9 +441,9 @@ function MacTool() {
 export default function Toolbox() {
   const { t } = useI18n()
   return (
-    <div className="space-y-[18px]">
-      <p className="glass px-4 py-3 font-mono text-xs text-muted-foreground">{t('toolsIntro')}</p>
-      <div className="grid gap-[18px] lg:grid-cols-2">
+    <div className="space-y-8">
+      <p className="max-w-3xl text-[13px] text-muted-foreground">{t('toolsIntro')}</p>
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
         <PingTool />
         <TraceTool />
         <HttpTool />

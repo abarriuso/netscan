@@ -54,7 +54,7 @@ function ipToNum(ip: string): number {
 }
 
 const lossColor = (pct: number) =>
-  pct > 20 ? 'text-destructive' : pct > 0 ? 'text-warn' : 'text-ok'
+  pct > 20 ? 'text-destructive' : pct > 0 ? 'text-warn' : 'text-muted-foreground'
 
 export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
   const { t } = useI18n()
@@ -166,7 +166,7 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
     }
   }
 
-  const th = 'font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground'
+  const th = 'text-xs first-letter:uppercase text-muted-foreground'
   const SortHead = ({
     label,
     k,
@@ -222,7 +222,7 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
     node ? (
       <span
         title={t('riskLevel', node.risk_level)}
-        className={`inline-flex min-w-[34px] justify-center border px-1 font-mono text-[10.5px] font-bold tabular-nums ${LEVEL_STYLE[node.risk_level].badge}`}
+        className={`text-[13px] tabular-nums ${LEVEL_STYLE[node.risk_level].text}`}
       >
         {node.risk_score}
       </span>
@@ -231,7 +231,7 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
     )
 
   const exportBtn =
-    'press flex h-7 items-center gap-1 rounded-none border border-border px-2 font-mono text-[10.5px] uppercase text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary'
+    'press flex h-7 items-center gap-1 rounded-md border border-border px-2 text-xs text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary'
 
   return (
     <GlassPanel
@@ -244,7 +244,7 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             aria-label={t('filterAria')}
-            className="h-7 w-28 min-w-0 rounded-none border-border bg-secondary text-xs sm:w-40"
+            className="h-7 w-28 min-w-0 rounded-md border-border bg-secondary text-xs sm:w-40"
           />
           <button className={exportBtn} onClick={() => exportAs('csv')} title={t('exportTitle')}>
             <Download className="h-3 w-3" /> CSV
@@ -303,7 +303,7 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
                     >
                       <span
                         aria-hidden="true"
-                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${dev.online ? 'bg-ok' : 'bg-muted-foreground/40'}`}
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${dev.online ? 'bg-primary' : 'bg-muted-foreground/40'}`}
                       />
                       <span>
                         <span className="block font-semibold">{dev.hostname || dev.mdns_name || dev.ip}</span>
@@ -314,7 +314,7 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
                       </span>
                     </button>
                   </TableCell>
-                  <TableCell className="font-mono text-xs">
+                  <TableCell className="tabular-nums text-xs">
                     <CopyChip value={dev.ip} label="IP" />
                     <br />
                     <CopyChip value={dev.mac} label="MAC" className="text-muted-foreground/70" />
@@ -329,12 +329,12 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
                       <span className="text-muted-foreground">{dev.os_guess || '—'}</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right font-mono text-xs">
+                  <TableCell className="text-right tabular-nums text-xs">
                     {dev.last_latency_ms != null ? (
                       <TooltipProvider>
                         <Tooltip>
                           <TooltipTrigger aria-label={t('latencyAria', dev.last_latency_ms)}>{fmtMs(dev.last_latency_ms)}</TooltipTrigger>
-                          <TooltipContent className="font-mono text-xs">
+                          <TooltipContent className="tabular-nums text-xs">
                             {t('tcpHandshake')} {fmtMs(dev.tcp_connect_avg_ms)}
                             {dev.throughput_mbps != null && <div>throughput: {fmtMbps(dev.throughput_mbps)}</div>}
                           </TooltipContent>
@@ -344,10 +344,10 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
                       '—'
                     )}
                   </TableCell>
-                  <TableCell className="hidden text-right font-mono text-xs text-muted-foreground md:table-cell">
+                  <TableCell className="hidden text-right tabular-nums text-xs text-muted-foreground md:table-cell">
                     {fmtMs(dev.jitter_ms)}
                   </TableCell>
-                  <TableCell className="hidden text-right font-mono text-xs md:table-cell">
+                  <TableCell className="hidden text-right tabular-nums text-xs md:table-cell">
                     {dev.packet_loss_pct != null ? (
                       <span className={lossColor(dev.packet_loss_pct)}>{fmtPct(dev.packet_loss_pct)}</span>
                     ) : (
@@ -366,11 +366,11 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
                         <TooltipProvider key={p.port}>
                           <Tooltip>
                             <TooltipTrigger aria-label={t('portAria', p.port, p.service)}>
-                              <span className="rounded-none border border-primary/40 bg-primary/[0.12] px-1.5 py-0.5 font-mono text-[11px] text-primary">
+                              <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 tabular-nums text-[11px] text-foreground">
                                 {p.port}
                               </span>
                             </TooltipTrigger>
-                            <TooltipContent className="font-mono text-xs">
+                            <TooltipContent className="tabular-nums text-xs">
                               {p.service}
                               {p.version ? ` — ${p.version}` : ''}
                             </TooltipContent>
@@ -378,7 +378,7 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
                         </TooltipProvider>
                       ))}
                       {ports.length > 6 && (
-                        <span className="rounded-none border border-border px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">
+                        <span className="rounded-md bg-white/[0.04] px-1.5 py-0.5 tabular-nums text-[11px] text-muted-foreground">
                           +{ports.length - 6}
                         </span>
                       )}
@@ -391,8 +391,8 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
                       aria-label={dev.trusted ? t('untrustAria', dev.ip) : t('trustAria', dev.ip)}
                       className={`press flex h-5 w-5 items-center justify-center rounded-full border transition-colors ${
                         dev.trusted
-                          ? 'border-ok/40 bg-ok/[0.16] text-ok'
-                          : 'border-destructive/40 bg-destructive/[0.16] text-destructive'
+                          ? 'border-white/10 text-muted-foreground'
+                          : 'border-warn/40 bg-warn/[0.14] text-warn'
                       }`}
                     >
                       {dev.trusted ? <ShieldCheck className="h-3 w-3" /> : <ShieldQuestion className="h-3 w-3" />}
@@ -405,7 +405,7 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
                         disabled={testing.has(dev.mac)}
                         title={t('speedtestTitle')}
                         aria-label={t('speedtestAria', dev.ip)}
-                        className="press flex h-[26px] w-[26px] items-center justify-center rounded-none border border-border bg-secondary text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-50"
+                        className="press flex h-[26px] w-[26px] items-center justify-center rounded-md border border-border bg-secondary text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary disabled:opacity-50"
                       >
                         <Gauge className={`h-3.5 w-3.5 ${testing.has(dev.mac) ? 'animate-spin' : ''}`} strokeWidth={1.6} />
                       </button>
@@ -414,7 +414,7 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
                           onClick={() => wake(dev)}
                           title="Wake-on-LAN"
                           aria-label={t('wakeAria', dev.ip)}
-                          className="press flex h-[26px] w-[26px] items-center justify-center rounded-none border border-border bg-secondary text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary"
+                          className="press flex h-[26px] w-[26px] items-center justify-center rounded-md border border-border bg-secondary text-muted-foreground transition-colors hover:border-primary/60 hover:text-primary"
                         >
                           <Power className="h-3.5 w-3.5" strokeWidth={1.6} />
                         </button>
@@ -447,18 +447,18 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
             <div
               key={dev.mac}
               style={{ '--row-i': Math.min(i, 12) } as React.CSSProperties}
-              className={`row-in rounded-none border border-white/[0.08] bg-white/[0.02] p-3 ${dev.online ? '' : 'opacity-50'}`}
+              className={`row-in rounded-md border border-white/[0.08] bg-white/[0.02] p-3 ${dev.online ? '' : 'opacity-50'}`}
             >
               <div className="flex items-start justify-between gap-2">
                 <button onClick={() => openDeviceDetail(dev.mac)} className="flex min-w-0 items-center gap-2 text-left">
                   {dev.node ? (
                     <RoleIcon role={dev.node.role} />
                   ) : (
-                    <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${dev.online ? 'bg-ok' : 'bg-muted-foreground/40'}`} />
+                    <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${dev.online ? 'bg-primary' : 'bg-muted-foreground/40'}`} />
                   )}
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-semibold">{dev.hostname || dev.mdns_name || dev.ip}</span>
-                    <span className="block font-mono text-xs text-muted-foreground">{dev.vendor || '—'}</span>
+                    <span className="block tabular-nums text-xs text-muted-foreground">{dev.vendor || '—'}</span>
                   </span>
                 </button>
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -466,7 +466,7 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
                   <button
                     onClick={() => toggleTrust(dev)}
                     aria-label={dev.trusted ? t('untrustAria', dev.ip) : t('trustAria', dev.ip)}
-                    className={`press flex h-6 w-6 items-center justify-center rounded-full border ${dev.trusted ? 'border-ok/40 bg-ok/[0.16] text-ok' : 'border-destructive/40 bg-destructive/[0.16] text-destructive'}`}
+                    className={`press flex h-6 w-6 items-center justify-center rounded-full border ${dev.trusted ? 'border-white/10 text-muted-foreground' : 'border-warn/40 bg-warn/[0.14] text-warn'}`}
                   >
                     {dev.trusted ? <ShieldCheck className="h-3 w-3" /> : <ShieldQuestion className="h-3 w-3" />}
                   </button>
@@ -474,7 +474,7 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
                     onClick={() => runSpeedtest(dev)}
                     disabled={testing.has(dev.mac)}
                     aria-label={t('speedtestAria', dev.ip)}
-                    className="press flex h-6 w-6 items-center justify-center rounded-none border border-border bg-secondary text-muted-foreground disabled:opacity-50"
+                    className="press flex h-6 w-6 items-center justify-center rounded-md border border-border bg-secondary text-muted-foreground disabled:opacity-50"
                   >
                     <Gauge className={`h-3.5 w-3.5 ${testing.has(dev.mac) ? 'animate-spin' : ''}`} strokeWidth={1.6} />
                   </button>
@@ -482,45 +482,45 @@ export default function DevicesTable({ refreshKey }: { refreshKey: number }) {
                     <button
                       onClick={() => wake(dev)}
                       aria-label={t('wakeAria', dev.ip)}
-                      className="press flex h-6 w-6 items-center justify-center rounded-none border border-border bg-secondary text-muted-foreground"
+                      className="press flex h-6 w-6 items-center justify-center rounded-md border border-border bg-secondary text-muted-foreground"
                     >
                       <Power className="h-3.5 w-3.5" strokeWidth={1.6} />
                     </button>
                   )}
                 </div>
               </div>
-              <div className="mt-2 font-mono text-xs">
+              <div className="mt-2 tabular-nums text-xs">
                 <CopyChip value={dev.ip} label="IP" />
               </div>
-              <dl className="mt-3 grid grid-cols-4 gap-2 font-mono text-xs">
+              <dl className="mt-3 grid grid-cols-4 gap-2 tabular-nums text-xs">
                 <div>
-                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">{t('latShort')}</dt>
+                  <dt className="text-xs first-letter:uppercase text-muted-foreground">{t('latShort')}</dt>
                   <dd>{fmtMs(dev.last_latency_ms)}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">Jitter</dt>
+                  <dt className="text-xs first-letter:uppercase text-muted-foreground">Jitter</dt>
                   <dd className="text-muted-foreground">{fmtMs(dev.jitter_ms)}</dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">{t('colLoss')}</dt>
+                  <dt className="text-xs first-letter:uppercase text-muted-foreground">{t('colLoss')}</dt>
                   <dd className={dev.packet_loss_pct != null ? lossColor(dev.packet_loss_pct) : ''}>
                     {fmtPct(dev.packet_loss_pct)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[10px] uppercase tracking-wider text-muted-foreground">{t('colQuality')}</dt>
+                  <dt className="text-xs first-letter:uppercase text-muted-foreground">{t('colQuality')}</dt>
                   <dd><QualityBadge score={dev.quality} /></dd>
                 </div>
               </dl>
               {ports.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1">
                   {ports.slice(0, 8).map((p) => (
-                    <span key={p.port} className="rounded-none border border-primary/40 bg-primary/[0.12] px-1.5 py-0.5 font-mono text-[11px] text-primary">
+                    <span key={p.port} className="rounded-md bg-white/[0.06] px-1.5 py-0.5 tabular-nums text-[11px] text-foreground">
                       {p.port}
                     </span>
                   ))}
                   {ports.length > 8 && (
-                    <span className="rounded-none border border-border px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">+{ports.length - 8}</span>
+                    <span className="rounded-md bg-white/[0.04] px-1.5 py-0.5 tabular-nums text-[11px] text-muted-foreground">+{ports.length - 8}</span>
                   )}
                 </div>
               )}

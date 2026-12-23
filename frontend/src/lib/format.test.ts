@@ -34,6 +34,7 @@ describe('unit formatting', () => {
   it('durations show the two most significant units', () => {
     expect(fmtDuration(42)).toBe('42 s')
     expect(fmtDuration(192)).toBe('3 min 12 s')
+    expect(fmtDuration(900)).toBe('15 min')
     expect(fmtDuration(5 * 3600 + 3 * 60)).toBe('5 h 03 min')
     expect(fmtDuration(2 * 86400 + 4 * 3600 + 59)).toBe('2 d 4 h')
   })

@@ -153,7 +153,7 @@ Docker, WSL con las 6 herramientas) en [Arranque rápido](#arranque-rápido--un-
 - **Columnas ordenables** (host/IP/latencia/jitter/pérdida/calidad; los valores
   sin dato caen siempre al final) y, en móvil, tarjetas apiladas que conservan
   todas las métricas en vez de ocultar columnas
-- **Microinteracciones** en clave terminal: IP/MAC copiables al clic con
+- **Microinteracciones**: IP/MAC copiables al clic con
   confirmación, respuesta física en botones, tick de columna activa y entrada
   escalonada de filas — todo respeta `prefers-reduced-motion`
 - Paneles de Proxmox/TrueNAS/AdGuard/Pi-hole con salud de pools y guests, más

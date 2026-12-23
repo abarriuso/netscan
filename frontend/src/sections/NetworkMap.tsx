@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import Segmented from '@/components/Segmented'
 import { Minus, Plus, RotateCcw } from 'lucide-react'
 import { GlassPanel } from '@/components/metrics'
 import { RoleIcon } from '@/components/RoleIcon'
-import { ROLE_COLOR } from '@/lib/roles'
+import { ROLE_ICON } from '@/lib/roles'
 import { usePoll } from '@/hooks/useNetscan'
 import { api } from '@/lib/api'
 import { openDeviceDetail } from '@/lib/deviceDetail'
@@ -81,12 +82,15 @@ function layout(nodes: MapNode[]): { centre: Placed | null; placed: Placed[] } {
   return { centre, placed }
 }
 
+/** Node radius: grows with the number of open ports. */
+const nodeSize = (n: MapNode, isCentre: boolean) => (isCentre ? 17 : 8 + Math.min(n.ports.length, 10) * 0.6)
+
 const TONE_STROKE = (n: MapNode) =>
-  !n.online ? '#5b6573' : n.latency_ms == null ? '#82909c' : n.latency_ms < 5 ? '#36e09e' : n.latency_ms < 30 ? '#ffbe37' : '#ff4a5e'
+  !n.online || n.latency_ms == null ? '#5b6573' : n.latency_ms < 30 ? '#2de2e6' : n.latency_ms < 100 ? '#ffc44d' : '#ff5c6c'
 
 /** Latency radar: the gateway at the centre, every device at a distance
  *  proportional to its live RTT (log scale), grouped in sectors by inferred
- *  role. Colour = role, ring = risk, dashed = offline, red dot = untrusted. */
+ *  role. Icon = role, ring = risk, dashed = offline, amber dot = untrusted. */
 export default function NetworkMap() {
   const { t } = useI18n()
   const { data, error, refresh } = usePoll(api.map, 10000)
@@ -97,6 +101,19 @@ export default function NetworkMap() {
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null)
   const svgRef = useRef<SVGSVGElement>(null)
+
+  // Wheel zoom with a native, non-passive listener: React's onWheel is
+  // passive, so the page scrolled underneath every time the map zoomed.
+  useEffect(() => {
+    const el = svgRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      setZoom((z) => Math.min(Math.max(z * (e.deltaY < 0 ? 1.1 : 1 / 1.1), 0.5), 4))
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  })
 
   const { centre, placed } = useMemo(() => layout(data?.nodes ?? []), [data])
   const roles = useMemo(
@@ -115,47 +132,48 @@ export default function NetworkMap() {
   const label = (n: Placed) => (labels === 'ip' ? n.ip : labels === 'name' ? (n.name.length > 18 ? `${n.name.slice(0, 17)}…` : n.name) : '')
 
   return (
-    <div className="space-y-[18px]">
+    <div className="space-y-12">
       <GlassPanel
         title={t('mapTitle')}
         right={
-          <div className="flex flex-wrap items-center justify-end gap-1.5 font-mono text-[10.5px]">
-            {(['name', 'ip', 'none'] as const).map((l) => (
-              <button
-                key={l}
-                onClick={() => setLabels(l)}
-                className={`border px-2 py-0.5 uppercase tracking-wider ${labels === l ? 'border-primary/60 bg-primary/[0.12] text-primary' : 'border-border text-muted-foreground'}`}
-              >
-                {t(l === 'name' ? 'mapLabelName' : l === 'ip' ? 'mapLabelIp' : 'mapLabelNone')}
-              </button>
-            ))}
-            <span className="mx-1 h-4 w-px bg-border" />
-            <button className="border border-border p-1 text-muted-foreground hover:text-foreground" onClick={() => setZoom((z) => Math.min(z * 1.25, 4))} aria-label="zoom in">
-              <Plus className="h-3 w-3" />
+          <div className="-mb-1.5 flex flex-wrap items-center justify-end gap-1.5">
+            <Segmented
+              label={t('mapLabelName')}
+              value={labels}
+              onChange={setLabels}
+              options={(['name', 'ip', 'none'] as const).map((l) => ({
+                value: l,
+                label: t(l === 'name' ? 'mapLabelName' : l === 'ip' ? 'mapLabelIp' : 'mapLabelNone'),
+              }))}
+            />
+            <span className="mx-2 h-4 w-px bg-white/10" />
+            <button className="press rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground" onClick={() => setZoom((z) => Math.min(z * 1.25, 4))} aria-label="zoom in">
+              <Plus className="h-3.5 w-3.5" />
             </button>
-            <button className="border border-border p-1 text-muted-foreground hover:text-foreground" onClick={() => setZoom((z) => Math.max(z / 1.25, 0.5))} aria-label="zoom out">
-              <Minus className="h-3 w-3" />
+            <button className="press rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground" onClick={() => setZoom((z) => Math.max(z / 1.25, 0.5))} aria-label="zoom out">
+              <Minus className="h-3.5 w-3.5" />
             </button>
             <button
-              className="border border-border p-1 text-muted-foreground hover:text-foreground"
+              className="press rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
               onClick={() => {
                 setZoom(1)
                 setPan({ x: 0, y: 0 })
               }}
               aria-label="reset view"
             >
-              <RotateCcw className="h-3 w-3" />
+              <RotateCcw className="h-3.5 w-3.5" />
             </button>
           </div>
         }
       >
         <PanelError error={error} onRetry={refresh} />
-        <div className="flex flex-wrap gap-1.5 pb-3">
+        <div className="flex flex-wrap gap-1.5 pb-4">
           {roles.map(([role, n]) => (
             <button
               key={role}
               onClick={() => setFocusRole((r) => (r === role ? null : role))}
-              className={`flex items-center gap-1.5 border px-2 py-1 font-mono text-[10.5px] transition-colors ${focusRole === role ? 'border-primary/60 bg-primary/[0.1]' : 'border-border hover:border-primary/40'}`}
+              aria-pressed={focusRole === role}
+              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors ${focusRole === role ? 'bg-white/[0.1] text-foreground' : 'text-muted-foreground hover:border-white/20 hover:text-foreground'}`}
             >
               <RoleIcon role={role} className="h-3 w-3" />
               {t('role', role)} <span className="text-muted-foreground">{n}</span>
@@ -165,12 +183,11 @@ export default function NetworkMap() {
         {all.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted-foreground">{t('mapEmpty')}</p>
         ) : (
-          <div className="relative overflow-hidden border border-border/60 bg-[radial-gradient(circle_at_center,rgba(45,226,230,0.05),transparent_65%)]">
+          <div className="relative overflow-hidden rounded-xl bg-[radial-gradient(circle_at_center,rgba(45,226,230,0.06),transparent_60%)]">
             <svg
               ref={svgRef}
               viewBox={`0 0 ${W} ${H}`}
               className="h-[min(66vh,620px)] w-full cursor-grab touch-none select-none active:cursor-grabbing"
-              onWheel={(e) => setZoom((z) => Math.min(Math.max(z * (e.deltaY < 0 ? 1.1 : 1 / 1.1), 0.5), 4))}
               onPointerDown={(e) => {
                 drag.current = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y }
                 ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
@@ -181,6 +198,7 @@ export default function NetworkMap() {
                 setPan({ x: drag.current.px + d.x / zoom, y: drag.current.py + d.y / zoom })
               }}
               onPointerUp={() => (drag.current = null)}
+              onPointerCancel={() => (drag.current = null)}
               role="img"
               aria-label={t('mapAria', all.length)}
             >
@@ -189,15 +207,15 @@ export default function NetworkMap() {
                   const r = radiusFor(ms, true)
                   return (
                     <g key={ms}>
-                      <circle cx={CX} cy={CY} r={r} fill="none" stroke="rgba(120,200,210,0.09)" strokeDasharray="2 5" />
-                      <text x={CX + 4} y={CY - r - 3} fill="rgba(233,236,241,0.32)" fontSize={10} fontFamily="JetBrains Mono">
+                      <circle cx={CX} cy={CY} r={r} fill="none" stroke="rgba(233,236,241,0.09)" strokeDasharray="2 5" />
+                      <text x={CX + 4} y={CY - r - 3} fill="rgba(233,236,241,0.5)" fontSize={10} fontFamily="Geist Variable, sans-serif">
                         {ms} ms
                       </text>
                     </g>
                   )
                 })}
-                <circle cx={CX} cy={CY} r={R_OFFLINE} fill="none" stroke="rgba(255,74,94,0.18)" strokeDasharray="4 6" />
-                <text x={CX + 4} y={CY - R_OFFLINE - 3} fill="rgba(255,74,94,0.45)" fontSize={10} fontFamily="JetBrains Mono">
+                <circle cx={CX} cy={CY} r={R_OFFLINE} fill="none" stroke="rgba(233,236,241,0.14)" strokeDasharray="4 6" />
+                <text x={CX + 4} y={CY - R_OFFLINE - 3} fill="rgba(233,236,241,0.5)" fontSize={10} fontFamily="Geist Variable, sans-serif">
                   {t('mapOfflineRing')}
                 </text>
 
@@ -217,8 +235,9 @@ export default function NetworkMap() {
 
                 {all.map((n) => {
                   const dim = focusRole != null && n.role !== focusRole && n !== centre
-                  const size = n === centre ? 16 : 7 + Math.min(n.ports.length, 10) * 0.7
-                  const color = ROLE_COLOR[n.role] ?? '#82909c'
+                  const size = nodeSize(n, n === centre)
+                  const color = n === centre ? '#2de2e6' : n.online ? '#aeb8c4' : '#5b6573'
+                  const Icon = ROLE_ICON[n.role] ?? ROLE_ICON.unknown
                   const risky = n.risk_level === 'high' || n.risk_level === 'critical'
                   return (
                     <g
@@ -234,49 +253,68 @@ export default function NetworkMap() {
                       }}
                     >
                       {risky && (
-                        <circle r={size + 6} fill="none" stroke={n.risk_level === 'critical' ? '#ff4a5e' : '#ffbe37'} strokeWidth={1.5} strokeOpacity={0.8}>
+                        <circle r={size + 6} fill="none" stroke={'#ff5c6c'} strokeWidth={1.5} strokeOpacity={0.8}>
                           <animate attributeName="r" values={`${size + 4};${size + 9};${size + 4}`} dur="2.4s" repeatCount="indefinite" />
                         </circle>
                       )}
                       <circle
                         r={size}
-                        fill={color}
-                        fillOpacity={0.2}
+                        fill="#0b0e12"
                         stroke={color}
                         strokeWidth={hover?.id === n.id ? 2.5 : 1.5}
                         strokeDasharray={n.online ? undefined : '3 3'}
                       />
-                      {!n.trusted && n !== centre && <circle cx={size * 0.75} cy={-size * 0.75} r={3} fill="#ff4a5e" />}
-                      {labels !== 'none' && (
-                        <text
-                          y={size + 12}
-                          textAnchor="middle"
-                          fontSize={n === centre ? 12 : 10}
-                          fontFamily="JetBrains Mono"
-                          fill={n.online ? 'rgba(233,236,241,0.85)' : 'rgba(233,236,241,0.45)'}
-                        >
-                          {label(n)}
-                        </text>
-                      )}
+                      <Icon x={-size * 0.58} y={-size * 0.58} width={size * 1.16} height={size * 1.16} color={color} strokeWidth={2} aria-hidden />
+                      {!n.trusted && n !== centre && <circle cx={size * 0.75} cy={-size * 0.75} r={3} fill="#ffc44d" />}
                     </g>
                   )
                 })}
+
+                {/* Names go in a second pass, on top of every node, and point
+                    away from the gateway so neighbours don't cover each other. */}
+                {labels !== 'none' &&
+                  all.map((n) => {
+                    const size = nodeSize(n, n === centre)
+                    const dx = n.x - CX
+                    const dy = n.y - CY
+                    const cos = dx / (Math.hypot(dx, dy) || 1)
+                    const side = n !== centre && Math.abs(cos) > 0.4 ? Math.sign(cos) : 0
+                    // At the very bottom of the outer ring there is no room below.
+                    const above = !side && n !== centre && (dy < 0 || !n.online)
+                    return (
+                      <text
+                        key={`t-${n.id}`}
+                        x={n.x + side * (size + 6)}
+                        y={n.y + (side ? 3.5 : above ? -size - 6 : size + 13)}
+                        textAnchor={side > 0 ? 'start' : side < 0 ? 'end' : 'middle'}
+                        fontSize={n === centre ? 12 : 10.5}
+                        opacity={focusRole != null && n.role !== focusRole && n !== centre ? 0.18 : 1}
+                        fill={n.online ? 'rgba(233,236,241,0.88)' : 'rgba(233,236,241,0.5)'}
+                        stroke="#040507"
+                        strokeWidth={3}
+                        paintOrder="stroke"
+                        className="pointer-events-none"
+                      >
+                        {label(n)}
+                      </text>
+                    )
+                  })}
               </g>
             </svg>
             {hover && (
-              <div className="pointer-events-none absolute left-3 top-3 w-[280px] border border-primary/40 bg-[rgba(11,13,17,0.96)] p-3 font-mono text-[11px] shadow-hard-lg">
-                <div className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
+              <div className="pointer-events-none absolute left-3 top-3 w-[290px] rounded-lg border border-white/10 bg-popover/95 p-3.5 text-xs shadow-hard-lg backdrop-blur-md">
+                <div className="flex items-center gap-2 text-[13px] font-medium text-foreground">
                   <RoleIcon role={hover.role} />
                   <span className="truncate">{hover.name}</span>
                 </div>
-                <div className="mt-1 text-muted-foreground">
+                <div className="mt-1 tabular-nums text-[11px] text-muted-foreground">
                   {hover.ip}
                   {hover.mac ? ` · ${hover.mac}` : ''}
                 </div>
                 <div className="text-muted-foreground">{hover.vendor || '—'}{hover.virtual ? ` · ${hover.virtual}` : ''}{hover.randomized_mac ? ` · ${t('mapRandomMac')}` : ''}</div>
                 <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-0.5">
                   <dt className="text-muted-foreground">{t('mapState')}</dt>
-                  <dd className={hover.online ? 'text-ok' : 'text-destructive'}>
+                  <dd className={hover.online ? 'text-foreground' : 'text-muted-foreground'}>
                     {hover.online ? 'up' : 'down'}
                     {hover.method ? ` · ${hover.method}` : ''}
                   </dd>
@@ -285,18 +323,18 @@ export default function NetworkMap() {
                   <dt className="text-muted-foreground">{t('mapRole')}</dt>
                   <dd>{t('role', hover.role)}</dd>
                   <dt className="text-muted-foreground">{t('mapRisk')}</dt>
-                  <dd className={hover.risk_level === 'low' ? 'text-ok' : hover.risk_level === 'medium' ? 'text-warn' : 'text-destructive'}>
+                  <dd className={hover.risk_level === 'low' ? 'text-foreground' : hover.risk_level === 'medium' ? 'text-warn' : 'text-destructive'}>
                     {hover.risk_score}/100 · {t('riskLevel', hover.risk_level)}
                   </dd>
                   <dt className="text-muted-foreground">{t('colPorts')}</dt>
                   <dd className="truncate">{hover.ports.join(', ') || '—'}</dd>
                 </dl>
-                <p className="mt-2 text-[10px] leading-snug text-muted-foreground">{hover.role_reasons.join(' · ')}</p>
+                <p className="mt-2 text-[11px] leading-snug text-muted-foreground">{hover.role_reasons.join(' · ')}</p>
               </div>
             )}
           </div>
         )}
-        <p className="mt-2 font-mono text-[10.5px] leading-relaxed text-muted-foreground">{t('mapLegend')}</p>
+        <p className="mt-3 max-w-4xl text-xs leading-relaxed text-muted-foreground">{t('mapLegend')}</p>
       </GlassPanel>
       <IpMap />
     </div>

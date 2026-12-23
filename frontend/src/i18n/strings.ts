@@ -482,7 +482,7 @@ const en = {
   mapRole: 'role',
   mapRisk: 'risk',
   mapLegend:
-    'Gateway at the centre. Distance = live RTT on a log scale (rings at 0.5 / 1 / 5 / 20 / 100 ms). Sector and colour = inferred role. Node size = open ports. Pulsing ring = high/critical risk. Red dot = not trusted. Dashed = offline. Drag to pan, wheel to zoom, click a node for its full profile.',
+    'Gateway at the centre. Distance = live RTT on a log scale (rings at 0.5 / 1 / 5 / 20 / 100 ms). Sector and icon = inferred role. Node size = open ports. Pulsing ring = high/critical risk. Amber dot = not trusted. Dashed = offline. Drag to pan, wheel to zoom, click a node for its full profile.',
   role: (role: string) => EN_ROLES[role] ?? role,
   riskLevel: (level: string) => EN_RISK[level] ?? level,
   ipState: (state: string) => EN_IP_STATE[state] ?? state,
@@ -598,7 +598,7 @@ const en = {
 
   // --- first-run tutorial ---
   tourLabel: 'tutorial',
-  tourMission: (n: number, total: number) => `mission ${String(n).padStart(2, '0')}/${total}`,
+  tourMission: (n: number, total: number) => `step ${n} of ${total}`,
   tourNext: 'next',
   tourBack: 'back',
   tourSkip: 'skip tutorial',
@@ -649,6 +649,35 @@ const en = {
   tour_done_title: 'Tutorial complete',
   tour_done_body:
     'That is all. Launch your first quick scan now or explore on your own. Replay this tutorial any time with the ? button in the header.',
+
+  // Redesign
+
+  sky_title: 'Your network',
+  sky_hint: 'One column per device, in address order. Latency and ports rise with the square root, so small values still show. Drag to turn, click a column to open the device.',
+  sky_mode_latency: 'Latency',
+  sky_mode_ports: 'Open ports',
+  sky_mode_quality: 'Quality',
+  sky_heightIs: 'Column height',
+  sky_on: 'Online',
+  sky_off: 'Offline',
+  sky_untrusted: 'Not verified',
+  sky_empty: 'No devices yet. Run a scan and the network will appear here.',
+  sky_wakeHint: 'Offline: click to open it and send Wake-on-LAN',
+  sky_aria: (n: number, mode: string) => `3D chart of ${n} devices as columns; the height is ${mode.toLowerCase()}.`,
+  liveAria: (lan: string, gw: string, wan: string, seconds: number) =>
+    `3D chart of the last ${Math.round(seconds / 60)} min of round-trip times. Now: LAN ${lan}, gateway ${gw}, Internet ${wan}.`,
+  wakeShort: 'Wake',
+
+  pm_title: 'Who exposes what',
+  pm_hint: 'Each row is a device with open ports, each column a port: a block stands where that device answers. Amber ports are risky on a LAN (SMB, RDP, Telnet, databases…). Drag to turn, click a block to open the device.',
+  pm_open: 'Open port',
+  pm_riskyShort: 'Risky port',
+  pm_risky: 'Risky to expose on a LAN',
+  pm_empty: 'No open ports found yet. A scan with port discovery fills this in.',
+  pm_onDevices: (n: number) => `Open on ${n} device${n === 1 ? '' : 's'}`,
+  pm_more: (n: number) => `${n} more devices with open ports are not drawn.`,
+  pm_aria: (rows: number, cols: number) => `3D matrix of ${rows} devices by ${cols} open ports.`,
+  // @@EN@@
 }
 
 export type Dict = typeof en
@@ -920,7 +949,7 @@ const es: Dict = {
   termDownload: 'descargar como .log',
 
   // --- KPIs ---
-  kpiNew24h: (n: number) => `${n} nuevos en 24 h`,
+  kpiNew24h: (n: number) => `${n} ${n === 1 ? 'nuevo' : 'nuevos'} en 24 h`,
   kpiNoNew24h: 'ningún equipo nuevo en 24 h',
   kpiWorst: (worst: number, n: number) => `peor ${worst}/100 · ${n} medidos`,
   kpiQualityHint: '0-100 = 100 − pérdida % − 1,2·(latencia − 1 ms, máx. 40) − 2·jitter (máx. 20). Del último escaneo.',
@@ -985,7 +1014,7 @@ const es: Dict = {
   mapRole: 'rol',
   mapRisk: 'riesgo',
   mapLegend:
-    'Gateway en el centro. Distancia = RTT en vivo en escala logarítmica (anillos a 0,5 / 1 / 5 / 20 / 100 ms). Sector y color = rol inferido. Tamaño = puertos abiertos. Anillo pulsante = riesgo alto/crítico. Punto rojo = sin confianza. Discontinuo = offline. Arrastra para mover, rueda para zoom, clic en un nodo para su ficha.',
+    'Gateway en el centro. Distancia = RTT en vivo en escala logarítmica (anillos a 0,5 / 1 / 5 / 20 / 100 ms). Sector e icono = rol inferido. Tamaño = puertos abiertos. Anillo pulsante = riesgo alto/crítico. Punto ámbar = sin confianza. Discontinuo = offline. Arrastra para mover, rueda para zoom, clic en un nodo para su ficha.',
   role: (role: string) => ES_ROLES[role] ?? role,
   riskLevel: (level: string) => ES_RISK[level] ?? level,
   ipState: (state: string) => ES_IP_STATE[state] ?? state,
@@ -1101,7 +1130,7 @@ const es: Dict = {
 
   // --- tutorial de primera visita ---
   tourLabel: 'tutorial',
-  tourMission: (n: number, total: number) => `misión ${String(n).padStart(2, '0')}/${total}`,
+  tourMission: (n: number, total: number) => `paso ${n} de ${total}`,
   tourNext: 'siguiente',
   tourBack: 'atrás',
   tourSkip: 'saltar tutorial',
@@ -1152,6 +1181,35 @@ const es: Dict = {
   tour_done_title: 'Tutorial completado',
   tour_done_body:
     'Eso es todo. Lanza ya tu primer escaneo rápido o explora por tu cuenta. Puedes repetir este tutorial cuando quieras con el botón ? de la cabecera.',
+
+  // Redesign
+
+  sky_title: 'Tu red',
+  sky_hint: 'Una columna por equipo, en orden de IP. Latencia y puertos crecen con la raíz cuadrada para que los valores pequeños también se vean. Arrastra para girar y haz clic en una columna para abrir el equipo.',
+  sky_mode_latency: 'Latencia',
+  sky_mode_ports: 'Puertos abiertos',
+  sky_mode_quality: 'Calidad',
+  sky_heightIs: 'Altura de las columnas',
+  sky_on: 'En línea',
+  sky_off: 'Apagado',
+  sky_untrusted: 'Sin verificar',
+  sky_empty: 'Aún no hay equipos. Lanza un escaneo y la red aparecerá aquí.',
+  sky_wakeHint: 'Apagado: haz clic para abrirlo y despertarlo con Wake-on-LAN',
+  sky_aria: (n: number, mode: string) => `Gráfica 3D de ${n} equipos en columnas; la altura es ${mode.toLowerCase()}.`,
+  liveAria: (lan: string, gw: string, wan: string, seconds: number) =>
+    `Gráfica 3D de los últimos ${Math.round(seconds / 60)} min de tiempos de ida y vuelta. Ahora: LAN ${lan}, gateway ${gw}, Internet ${wan}.`,
+  wakeShort: 'Despertar',
+
+  pm_title: 'Quién expone qué',
+  pm_hint: 'Cada fila es un equipo con puertos abiertos y cada columna un puerto: hay un bloque donde ese equipo responde. Los puertos ámbar son arriesgados en una LAN (SMB, RDP, Telnet, bases de datos…). Arrastra para girar y haz clic en un bloque para abrir el equipo.',
+  pm_open: 'Puerto abierto',
+  pm_riskyShort: 'Puerto arriesgado',
+  pm_risky: 'Arriesgado de exponer en una LAN',
+  pm_empty: 'Aún no hay puertos abiertos. Un escaneo con descubrimiento de puertos rellena esto.',
+  pm_onDevices: (n: number) => `Abierto en ${n} equipo${n === 1 ? '' : 's'}`,
+  pm_more: (n: number) => `Hay ${n} equipos más con puertos abiertos que no se dibujan.`,
+  pm_aria: (rows: number, cols: number) => `Matriz 3D de ${rows} equipos por ${cols} puertos abiertos.`,
+  // @@ES@@
 }
 
 export const LANGS = ['en', 'es'] as const

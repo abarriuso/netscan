@@ -7,16 +7,16 @@ import { useI18n } from '@/i18n/context'
 
 function MiniBars({ rows, max, gradient }: { rows: [string, number][]; max: number; gradient: string }) {
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-3.5">
       {rows.map(([label, value]) => (
         <div key={label} className="flex flex-col gap-1">
           <div className="flex items-center justify-between text-xs">
-            <span className="truncate text-muted-foreground" title={label}>
+            <span className="truncate text-[13px] text-muted-foreground" title={label}>
               {label}
             </span>
-            <span className="text-xs font-semibold text-muted-foreground/90">{value}</span>
+            <span className="text-[13px] tabular-nums text-foreground">{value}</span>
           </div>
-          <div className="h-[7px] overflow-hidden rounded-full bg-white/[0.07]">
+          <div className="h-[3px] overflow-hidden rounded-full bg-white/[0.06]">
             <div
               className="h-full rounded-full"
               style={{ width: `${max > 0 ? Math.max((value / max) * 100, 4) : 0}%`, background: gradient }}
@@ -73,16 +73,16 @@ export default function AnalyticsPanel({ refreshKey }: { refreshKey: number }) {
   }
 
   return (
-    <div className="grid gap-[18px] lg:grid-cols-3">
+    <div className="grid gap-12 lg:grid-cols-3">
       <GlassPanel title={t('topVendors')}>
         <PanelError error={error} />
         <MiniBars rows={topVendors} max={maxV} gradient="linear-gradient(90deg, var(--accent-cyan-deep), var(--accent-cyan))" />
       </GlassPanel>
       <GlassPanel title={t('topOS')}>
-        <MiniBars rows={topOS} max={maxO} gradient="linear-gradient(90deg, #0d9488, var(--accent-teal))" />
+        <MiniBars rows={topOS} max={maxO} gradient="linear-gradient(90deg, var(--accent-cyan-deep), var(--accent-cyan))" />
       </GlassPanel>
       <GlassPanel title={t('topPorts')}>
-        <MiniBars rows={topPorts} max={maxP} gradient="linear-gradient(90deg, var(--accent-cyan-deep), var(--accent-sky))" />
+        <MiniBars rows={topPorts} max={maxP} gradient="linear-gradient(90deg, var(--accent-cyan-deep), var(--accent-cyan))" />
       </GlassPanel>
     </div>
   )
