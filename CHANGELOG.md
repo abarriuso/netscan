@@ -156,6 +156,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - Throughput: incluía conexión/TLS en el tiempo y subestimaba el ancho de banda.
 - Velocidad de enlace tomada de un adaptador virtual (Hyper-V) en vez del real.
 - Puertos cerrados que nunca desaparecían del inventario.
+- Un byte que no es UTF-8 en la salida de una herramienta externa terminaba el
+  escaneo: WhatWeb, nmap y las demás repiten lo que manda cada equipo (un título
+  en Latin-1, un banner). Ahora se sustituye, también en `ping`, `arp`,
+  `ip neigh`, `route` y `traceroute`, y `testssl.sh` ya no pierde todos sus
+  hallazgos por uno de esos bytes.
 - Fingerprint HTTP/TLS perdido en routers con TLS antiguo y en proxies con SNI
   estricto; Proxmox (8006) no estaba entre los puertos comunes.
 - El propio host no aparecía en el inventario; el DNS inverso bloqueaba ~5 s

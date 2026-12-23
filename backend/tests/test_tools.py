@@ -5,11 +5,67 @@ SPDX-License-Identifier: GPL-2.0-or-later
 """
 
 import subprocess
+import sys
 
 import pytest
 
-from netscan import wol
-from netscan.scanner import tools
+from netscan import diag, wol
+from netscan.scanner import discovery, icmp, tools
+
+# Not UTF-8, and undefined in cp1252 too: decoding it raised on every platform.
+BAD = b"\x81"
+_real_run = subprocess.run
+
+
+def _print_bytes(data: bytes) -> list[str]:
+    return ["-c", f"import sys; sys.stdout.buffer.write({data!r})"]
+
+
+def _fake_output(monkeypatch, data: bytes) -> None:
+    """Every subprocess prints ``data``; the caller's own options still apply."""
+    monkeypatch.setattr(
+        subprocess, "run", lambda args, **kw: _real_run([sys.executable, *_print_bytes(data)], **kw)
+    )
+
+
+def test_run_tool_survives_undecodable_output():
+    """WhatWeb echoing a Latin-1 page title ended the whole scan."""
+    out = tools.run_tool(sys.executable, _print_bytes(b"http://x [200 OK] Title[Caf\xe9" + BAD + b"]\n"))
+    assert out is not None
+    assert out.startswith("http://x [200 OK] Title[Caf")
+
+
+def test_run_tool_reads_utf8_whatever_the_locale():
+    out = tools.run_tool(sys.executable, _print_bytes("Título".encode()))
+    assert out == "Título"
+
+
+def test_testssl_scan_survives_undecodable_output(monkeypatch):
+    monkeypatch.setattr(tools.shutil, "which", lambda b: "/usr/bin/testssl.sh")
+
+    def fake_run(cmd, **kwargs):
+        out_path = next(a for a in cmd if a.startswith("--jsonfile=")).split("=", 1)[1]
+        with open(out_path, "wb") as f:
+            f.write(b'[{"id": "cert_CN", "severity": "LOW", "finding": "Caf\xe9' + BAD + b'"}]')
+        return _real_run([sys.executable, *_print_bytes(BAD)], **kwargs)
+
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+    findings = tools.testssl_scan("192.168.1.1:443")
+    assert [f["template"] for f in findings] == ["cert_CN"]
+
+
+def test_system_commands_survive_undecodable_output(monkeypatch):
+    """A localized ping/arp/traceroute writes in the console code page."""
+    _fake_output(monkeypatch, b"Ping wird ausgef" + BAD + b"hrt\nBytes=32 Zeit=3ms TTL=64\n")
+    assert icmp._subprocess_echo("192.168.1.1", 1.0) == 3.0
+
+    monkeypatch.setattr(discovery.platform, "system", lambda: "Linux")
+    _fake_output(monkeypatch, BAD + b"\n192.168.1.1 dev eth0 lladdr aa:bb:cc:dd:ee:ff REACHABLE\n")
+    assert discovery.neighbor_states() == {"192.168.1.1": ("aa:bb:cc:dd:ee:ff", "REACHABLE")}
+
+    monkeypatch.setattr(icmp, "IS_WINDOWS", False)
+    _fake_output(monkeypatch, b"traza" + BAD + b"\n 1  192.168.1.1  0.5 ms\n")
+    assert diag.traceroute("192.168.1.1")["reached"] is True
 
 
 def test_rustscan_parse(monkeypatch):
