@@ -12,13 +12,13 @@ browser.
 > `interval_minutes`, 60 by default) and the **live monitor** (one probe per
 > known device every 5 s). A device only exists for NetScan after a scan has
 > found it; the live monitor never discovers new hosts by itself. Panels that
-> say "run a scan" are empty until then — that is expected, not a bug.
+> say "run a scan" are empty until then, which is expected.
 
 ## Header
 
 - **Logo, name and discovery mode.** The badge says how hosts are found:
   `ARP discovery` (running as admin/root: raw ARP with scapy) or
-  `ICMP sweep (no admin)` (ping sweep + the OS ARP cache — same hosts on the
+  `ICMP sweep (no admin)` (ping sweep + the OS ARP cache: same hosts on the
   local segment, a bit slower, refused above a /20). `ICMP win-api`,
   `dgram` or `raw` is the backend used for pings (native API or ICMP
   sockets, not one `ping` process per probe); `subprocess` means it had to
@@ -26,13 +26,13 @@ browser.
 - **Live / Polling / Offline.** State of the event stream: WebSocket, HTTP
   fallback, or API unreachable.
 - **Run scan** menu (shortcuts **R** quick, **F** full):
-  - *Quick scan* — discovery, reverse DNS, mDNS, the 27 most common TCP ports,
+  - *Quick scan*: discovery, reverse DNS, mDNS, the 27 most common TCP ports,
     HTTP/TLS fingerprint of web UIs and 5 ICMP echoes per host (plus
     `nmap -sV` if installed). Roughly 20–60 s on a /24.
-  - *Full scan* — everything above on 58 TCP ports, plus every audit tool that
+  - *Full scan*: everything above on 58 TCP ports, plus every audit tool that
     is installed (nuclei, whatweb, testssl.sh, each capped at 10–20 targets).
     Minutes.
-  - *Individual tools* — run a single stage (ARP discovery only, mDNS, nmap,
+  - *Individual tools*: run a single stage (ARP discovery only, mDNS, nmap,
     RustScan, nuclei, whatweb, testssl.sh). Tools that are not installed are
     shown greyed out with "not installed".
 - While a scan runs the header shows the stage, `done/total` hosts, elapsed
@@ -42,7 +42,7 @@ browser.
 - **ES/EN** switches the language (it starts in the browser's language),
   **?** replays the tutorial and the **key** opens the API-token dialog.
 
-## 1 · Live — "is everything up right now?"
+## 1 · Live
 
 ![Live tab: live latency figures, LAN/gateway/Internet chart and the uptime board](screenshots/live.png)
 
@@ -63,13 +63,13 @@ browser.
   **1 h / 24 h / 7 d / 30 d**; filters *all / down / < 99 %*; sort by
   availability, name, outages or RTT. On top, fleet-wide mean availability,
   **coverage** and outages in 24 h.
-- **Honest numbers:** availability is *probes answered / probes sent while
+- **How it is computed:** availability is *probes answered / probes sent while
   NetScan was running*. Time when NetScan was stopped is grey ("no data") and
   never counted as down; **coverage** tells you how much of the window was
   actually observed. A "≥" in front of a duration means the state started
   before NetScan began watching. Data is kept in 5-minute buckets for 35 days.
 
-## 2 · Overview — the network at a glance
+## 2 · Overview
 
 It is the tab in the screenshot at the top of this README.
 
@@ -86,7 +86,7 @@ It is the tab in the screenshot at the top of this README.
   all as read; click an alert to open that device. The same alerts are sent
   through Apprise if you configured `notify_urls`.
 
-## 3 · Devices — the inventory
+## 3 · Devices
 
 ![Devices tab: inventory table with role, latency, quality, risk and ports](screenshots/devices.png)
 
@@ -103,7 +103,7 @@ It is the tab in the screenshot at the top of this README.
 - **Export** CSV or JSON with role, risk and 24 h availability.
 - Clicking a name opens the **device profile** (see below).
 
-## 4 · Map — where every device sits
+## 4 · Map
 
 ![Map tab: latency radar and IP address map](screenshots/map.png)
 
@@ -116,7 +116,7 @@ It is the tab in the screenshot at the top of this README.
   broadcast, gateway, this host, in use (online/offline) or free, with
   utilisation. Supports up to a /22 (1024 addresses).
 
-## 5 · Security — what is exposed and why it matters
+## 5 · Security
 
 ![Security tab: risk summary, risk ranking, gateway integrity and exposed services](screenshots/security.png)
 
@@ -131,7 +131,7 @@ It is the tab in the screenshot at the top of this README.
   HTTP, nuclei/testssl findings, IP conflicts, not trusted, joined in the last
   24 h, randomised MAC. The total is capped at 100.
 - **Gateway integrity**: the gateway MAC is recorded on every scan; a change
-  means a replaced router — or ARP spoofing. IP conflicts (one IP answered from
+  means a replaced router or ARP spoofing. IP conflicts (one IP answered from
   several MACs) are listed here too.
 - **Exposed risky services** grouped by port, **TLS certificates** (subject,
   issuer, expiry, self-signed) and **scanner findings**.
@@ -139,7 +139,7 @@ It is the tab in the screenshot at the top of this README.
   penetration test. Findings only appear after a *full* scan with nuclei
   and/or testssl.sh installed (testssl.sh and whatweb run on Linux/WSL only).
 
-## 6 · Analytics — how the network evolves
+## 6 · Analytics
 
 ![Analytics tab: trends per scan, top vendors/OS/ports and web services](screenshots/analytics.png)
 
@@ -152,7 +152,7 @@ It is the tab in the screenshot at the top of this README.
   server, certificate state (valid/expired, days left, self-signed) and its
   security findings.
 
-## 7 · Tools — diagnostics run from the NetScan host
+## 7 · Tools
 
 ![Tools tab: HTTP timing, TLS inspector and DNS lookup results](screenshots/tools.png)
 
@@ -167,13 +167,13 @@ needed, and every probe also streams to the terminal (filter "tools").
 | HTTP timing | GET with DNS / TCP / TLS / TTFB / transfer phases, status, key headers and missing security headers |
 | TLS inspector | Protocol, cipher, ALPN, handshake time, chain trust (system store), SANs, key, expiry |
 | DNS lookup | Any record type against any resolver, timed (built-in RFC 1035 client) |
-| Resolver benchmark | Same query on the gateway, your AdGuard/Pi-hole and 1.1.1.1 / 8.8.8.8 / 9.9.9.9 — median of 3 |
+| Resolver benchmark | Same query on the gateway, your AdGuard/Pi-hole and 1.1.1.1 / 8.8.8.8 / 9.9.9.9, median of 3 |
 | TCP check | Handshake time to one port (×3) and the banner, if any |
 | Port scan | TCP connect scan of **one private IPv4** (RFC 1918 only, at most 4096 ports); empty = the 58 default ports |
 | Subnet calculator | Network, mask, wildcard, broadcast and host range of a CIDR |
 | MAC lookup | Vendor (OUI), randomised/private and virtual-NIC detection |
 
-## 8 · Integrations — your homelab services
+## 8 · Integrations
 
 ![Integrations tab: Proxmox VE, TrueNAS, AdGuard Home, Pi-hole and bookmarks](screenshots/integrations.png)
 
@@ -188,12 +188,12 @@ needed, and every probe also streams to the terminal (filter "tools").
   total clients.
 - **Custom bookmarks**: name, URL and your own logo (PNG/SVG/JPG/WEBP, max
   2 MB) with an up/down check.
-- Add, edit and delete them **from the web** — no YAML editing. Instances
+- Add, edit and delete them **from the web**, without editing YAML. Instances
   defined in `netscan.yaml` are shown as "defined in config" and are read-only
   here. Panels refresh every 30 s while the tab is open; an error shows the
   reason (DNS, TLS, auth…).
 
-## 9 · System — is NetScan itself healthy?
+## 9 · System
 
 ![System tab: toolchain and live log console](screenshots/system.png)
 
@@ -218,8 +218,8 @@ api, browser, alerts, tools, logs) and minimum level, search by text or
 <p align="center"><img src="screenshots/device-profile.png" width="560" alt="Device profile, risk tab: each factor with evidence and fix"></p>
 
 Opened from a device name, a map node, an alert or the risk ranking. Tabs:
-**overview** (role and the reasons for it, MAC type — vendor, randomised or
-virtual NIC — first/last seen, editable notes), **uptime** (24 h bars, outages,
+**overview** (role and the reasons for it, MAC type: vendor, randomised or
+virtual NIC; first/last seen, editable notes), **uptime** (24 h bars, outages,
 longest outage), **metrics** (latency/quality/loss history, one point per scan
 or speed test), **services** (ports with `nmap -sV` versions, web UIs and
 certificates), **risk** (each factor with evidence and fix) and **timeline**

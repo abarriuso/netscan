@@ -13,7 +13,7 @@ pestaña que abriste.
 > en vivo** (un sondeo por equipo conocido cada 5 s). Un equipo solo existe
 > para NetScan después de que un escaneo lo encuentre; el monitor en vivo no
 > descubre hosts nuevos por sí solo. Los paneles que dicen "ejecuta un
-> escaneo" están vacíos hasta entonces: es lo esperado, no un fallo.
+> escaneo" están vacíos hasta entonces, y es normal.
 
 ## Cabecera
 
@@ -28,13 +28,13 @@ pestaña que abriste.
 - **Live / Polling / Offline.** Estado del flujo de eventos: WebSocket,
   respaldo por HTTP o API inaccesible.
 - Menú **Ejecutar scan** (atajos **R** rápido, **F** completo):
-  - *Escaneo rápido* — descubrimiento, DNS inverso, mDNS, los 27 puertos TCP
+  - *Escaneo rápido*: descubrimiento, DNS inverso, mDNS, los 27 puertos TCP
     más comunes, huella HTTP/TLS de las interfaces web y 5 ecos ICMP por host
     (más `nmap -sV` si está instalado). Unos 20–60 s en una /24.
-  - *Escaneo completo* — todo lo anterior sobre 58 puertos TCP, más cada
+  - *Escaneo completo*: todo lo anterior sobre 58 puertos TCP, más cada
     herramienta de auditoría instalada (nuclei, whatweb, testssl.sh, cada una
     limitada a 10–20 objetivos). Minutos.
-  - *Herramientas sueltas* — ejecuta una sola etapa (solo descubrimiento ARP,
+  - *Herramientas sueltas*: ejecuta una sola etapa (solo descubrimiento ARP,
     mDNS, nmap, RustScan, nuclei, whatweb, testssl.sh). Las que no están
     instaladas aparecen deshabilitadas con "no instalado".
 - Mientras corre un escaneo la cabecera muestra la etapa, los hosts
@@ -45,7 +45,7 @@ pestaña que abriste.
 - **ES/EN** cambia el idioma (arranca en el del navegador), **?** repite el
   tutorial y la **llave** abre el diálogo del token de la API.
 
-## 1 · En vivo — "¿está todo arriba ahora mismo?"
+## 1 · En vivo
 
 ![Pestaña En vivo: cifras de latencia en vivo, gráfica LAN/gateway/Internet y tablero de uptime](screenshots/live.es.png)
 
@@ -67,14 +67,14 @@ pestaña que abriste.
   arriba/caído. Ventanas **1 h / 24 h / 7 d / 30 d**; filtros *todos / caídos
   / < 99 %*; orden por disponibilidad, nombre, caídas o RTT. Arriba, la
   disponibilidad media de toda la red, la **cobertura** y las caídas en 24 h.
-- **Cifras honestas:** la disponibilidad es *sondeos respondidos / sondeos
+- **Cómo se calcula:** la disponibilidad es *sondeos respondidos / sondeos
   enviados mientras NetScan estaba en marcha*. El tiempo con NetScan parado
   sale en gris ("sin datos") y nunca cuenta como caída; la **cobertura** dice
-  qué parte de la ventana se observó de verdad. Un "≥" delante de una duración
+  qué parte de la ventana se observó. Un "≥" delante de una duración
   significa que el estado empezó antes de que NetScan vigilara ese equipo. Los
   datos se guardan en tramos de 5 minutos durante 35 días.
 
-## 2 · Resumen — la red de un vistazo
+## 2 · Resumen
 
 Es la pestaña de la captura del principio de este README.
 
@@ -94,7 +94,7 @@ Es la pestaña de la captura del principio de este README.
   alerta para abrir ese equipo. Las mismas alertas se envían por Apprise si
   configuraste `notify_urls`.
 
-## 3 · Dispositivos — el inventario
+## 3 · Dispositivos
 
 ![Pestaña Dispositivos: inventario con rol, latencia, calidad, riesgo y puertos](screenshots/devices.es.png)
 
@@ -112,7 +112,7 @@ Es la pestaña de la captura del principio de este README.
 - **Exportar** a CSV o JSON con rol, riesgo y disponibilidad de 24 h.
 - Clic en un nombre abre el **perfil del equipo** (ver abajo).
 
-## 4 · Mapa — dónde está cada equipo
+## 4 · Mapa
 
 ![Pestaña Mapa: radar de latencia y mapa de direcciones IP](screenshots/map.es.png)
 
@@ -127,7 +127,7 @@ Es la pestaña de la captura del principio de este README.
   libre, con el porcentaje de ocupación. Admite hasta una /22 (1024
   direcciones).
 
-## 5 · Seguridad — qué está expuesto y por qué importa
+## 5 · Seguridad
 
 ![Pestaña Seguridad: resumen de riesgo, ranking, integridad del gateway y servicios expuestos](screenshots/security.es.png)
 
@@ -152,7 +152,7 @@ Es la pestaña de la captura del principio de este README.
   *completo* con nuclei y/o testssl.sh instalados (testssl.sh y whatweb solo
   funcionan en Linux/WSL).
 
-## 6 · Analítica — cómo evoluciona la red
+## 6 · Analítica
 
 ![Pestaña Analítica: tendencias por escaneo, top de fabricantes/SO/puertos y servicios web](screenshots/analytics.es.png)
 
@@ -167,7 +167,7 @@ Es la pestaña de la captura del principio de este README.
   con su título, servidor, estado del certificado (válido/caducado, días
   restantes, autofirmado) y sus hallazgos de seguridad.
 
-## 7 · Herramientas — diagnóstico desde el host de NetScan
+## 7 · Herramientas
 
 ![Pestaña Herramientas: resultados de tiempos HTTP, inspector TLS y consulta DNS](screenshots/tools.es.png)
 
@@ -183,13 +183,13 @@ falta binarios externos, y cada sondeo se emite también a la terminal (filtro
 | Tiempos HTTP | GET con fases DNS / TCP / TLS / TTFB / transferencia, código, cabeceras clave y cabeceras de seguridad que faltan |
 | Inspector TLS | Protocolo, cifrado, ALPN, tiempo de handshake, confianza de la cadena (almacén del sistema), SANs, clave, caducidad |
 | Consulta DNS | Cualquier tipo de registro contra cualquier resolver, cronometrado (cliente RFC 1035 propio) |
-| Benchmark de resolvers | La misma consulta al gateway, tu AdGuard/Pi-hole y 1.1.1.1 / 8.8.8.8 / 9.9.9.9 — mediana de 3 |
+| Benchmark de resolvers | La misma consulta al gateway, tu AdGuard/Pi-hole y 1.1.1.1 / 8.8.8.8 / 9.9.9.9, mediana de 3 |
 | Comprobación TCP | Tiempo de handshake a un puerto (×3) y el banner, si lo envía |
 | Escaneo de puertos | Escaneo TCP connect de **una IPv4 privada** (solo RFC 1918, máximo 4096 puertos); vacío = los 58 puertos por defecto |
 | Calculadora de subred | Red, máscara, wildcard, broadcast y rango de hosts de un CIDR |
 | Consulta de MAC | Fabricante (OUI), detección de MAC aleatoria/privada y de NIC virtual |
 
-## 8 · Integraciones — los servicios de tu homelab
+## 8 · Integraciones
 
 ![Pestaña Integraciones: Proxmox VE, TrueNAS, AdGuard Home, Pi-hole y marcadores](screenshots/integrations.es.png)
 
@@ -210,7 +210,7 @@ falta binarios externos, y cada sondeo se emite también a la terminal (filtro
   aquí son de solo lectura. Los paneles se refrescan cada 30 s mientras la
   pestaña está abierta; un error muestra el motivo (DNS, TLS, auth…).
 
-## 9 · Sistema — ¿está sano el propio NetScan?
+## 9 · Sistema
 
 ![Pestaña Sistema: toolchain y consola de log en vivo](screenshots/system.es.png)
 
@@ -237,8 +237,8 @@ api, navegador, alertas, herramientas, logs) y nivel mínimo, busca por texto o
 <p align="center"><img src="screenshots/device-profile.es.png" width="560" alt="Perfil del equipo, pestaña riesgo: cada factor con evidencia y solución"></p>
 
 Se abre desde el nombre de un equipo, un nodo del mapa, una alerta o el
-ranking de riesgo. Pestañas: **resumen** (rol y los motivos, tipo de MAC —
-fabricante, aleatoria o NIC virtual —, primera/última vez visto, notas
+ranking de riesgo. Pestañas: **resumen** (rol y los motivos, tipo de MAC:
+fabricante, aleatoria o NIC virtual; primera/última vez visto, notas
 editables), **uptime** (barras de 24 h, caídas, caída más larga),
 **métricas** (historial de latencia/calidad/pérdida, un punto por escaneo o
 test de velocidad), **servicios** (puertos con versiones de `nmap -sV`,

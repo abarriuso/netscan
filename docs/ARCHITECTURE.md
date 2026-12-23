@@ -9,7 +9,7 @@ flowchart LR
     CLI["CLI (typer)<br/>up · scan · doctor · speedtest"]
     PROM["Prometheus / Grafana"]
   end
-  subgraph proc["netscan — one process, port 8600"]
+  subgraph proc["netscan (one process, port 8600)"]
     API["FastAPI<br/>REST · /ws/progress · /ws/events · /metrics"]
     BUS[["events.bus<br/>ring buffer · seq"]]
     SCHED["Scheduler<br/>periodic scans"]
@@ -43,7 +43,7 @@ flowchart TD
   A{"privileged?"} -->|yes| A1["ARP sweep (scapy)<br/>IP conflicts detected"]
   A -->|no| A2["ICMP sweep (native API, 64 threads)<br/>+ OS ARP cache"]
   A1 & A2 --> A3["+ the NetScan host itself (own MAC)"]
-  A3 --> B["OUI vendors · mDNS — main thread"]
+  A3 --> B["OUI vendors · mDNS (main thread)"]
   B --> C["Per-device enrichment, thread pool"]
   C --> C1["ICMP echo · PTR lookup in background (1.5 s grace)"]
   C --> C2["open ports: RustScan full range,<br/>or threaded TCP connect (27 / 58 ports)"]
@@ -89,7 +89,7 @@ call with status, time and size, WebSocket state, uncaught errors),
   not run says why (`skipped — nmap -sV: not installed`). Scan failures carry
   the real exception message to the dashboard instead of "see the log".
 - **Degrade, don't fail.** Without admin rights the ARP scan is replaced by an
-  ICMP sweep plus the OS neighbour cache — the ping attempt makes the OS ARP
+  ICMP sweep plus the OS neighbour cache: the ping attempt makes the OS ARP
   the host, so ICMP-filtering PCs still appear. Missing tools are skipped and
   reported.
 - **No subprocess per probe.** The previous `ping.exe` per echo cost

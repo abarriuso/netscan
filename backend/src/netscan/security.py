@@ -24,35 +24,35 @@ from netscan.classify import mac_info
 
 # port -> (points, severity, title, remediation)
 RISKY_PORTS: dict[int, tuple[int, str, str, str]] = {
-    23: (30, "critical", "Telnet open — credentials travel in cleartext", "Disable Telnet; use SSH."),
+    23: (30, "critical", "Telnet open: credentials travel in cleartext", "Disable Telnet; use SSH."),
     2375: (
         40,
         "critical",
-        "Docker API without TLS — root on the host for anyone on the LAN",
+        "Docker API without TLS: root on the host for anyone on the LAN",
         "Bind dockerd to a socket or enable TLS (2376).",
     ),
     6379: (
         25,
         "high",
-        "Redis reachable — no authentication by default",
+        "Redis reachable, no authentication by default",
         "Set requirepass/ACLs and bind to localhost.",
     ),
     27017: (
         25,
         "high",
-        "MongoDB reachable — often deployed without auth",
+        "MongoDB reachable, often deployed without auth",
         "Enable authorization and bind to localhost.",
     ),
     9200: (20, "high", "Elasticsearch HTTP API reachable", "Enable security (xpack) or firewall it."),
     5900: (
         20,
         "high",
-        "VNC exposed — frequently weak or no password",
+        "VNC exposed, frequently weak or no password",
         "Tunnel VNC over SSH or restrict by firewall.",
     ),
-    21: (15, "medium", "FTP open — cleartext credentials", "Use SFTP/FTPS."),
+    21: (15, "medium", "FTP open: cleartext credentials", "Use SFTP/FTPS."),
     3389: (15, "medium", "RDP exposed on the LAN", "Require NLA, restrict to admin hosts."),
-    1883: (15, "medium", "MQTT without TLS — often allows anonymous publish", "Require auth; use 8883/TLS."),
+    1883: (15, "medium", "MQTT without TLS, often allows anonymous publish", "Require auth; use 8883/TLS."),
     445: (10, "medium", "SMB exposed", "Disable SMBv1, keep the host patched, restrict shares."),
     5985: (10, "medium", "WinRM over HTTP", "Use WinRM over HTTPS (5986) or disable."),
     3306: (10, "medium", "MySQL/MariaDB reachable from the LAN", "Bind to localhost or firewall it."),
@@ -260,7 +260,7 @@ def assess(
                 "random-mac",
                 5,
                 "low",
-                "Randomized MAC — vendor cannot be identified",
+                "Randomized MAC, vendor cannot be identified",
                 device.get("mac", ""),
                 "Normal for phones (private Wi-Fi address); verify the owner and mark trusted.",
             )
