@@ -98,7 +98,7 @@ async function pollOnce() {
     const resp = await fetch(`${BASE}/api/events?since=${lastSeq}&limit=1000`, {
       headers: token ? { 'X-API-Key': token } : {},
     })
-    if (resp.status === 401 || resp.status === 429) {
+    if (resp.status === 401) {
       markTokenRejected(token)
       // Not rejected after all if a new token was saved meanwhile: the next
       // poll or reconnect already carries it.

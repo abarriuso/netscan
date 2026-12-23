@@ -41,19 +41,17 @@ def event_stats() -> dict[str, object]:
 async def ws_events(ws: WebSocket) -> None:
     """Live event stream. ``?since=N`` replays the buffered events after N
     first, so a reconnecting terminal has no hole in its scrollback."""
-    from netscan.api.app import _client_ip, _rate_limited, _request_guard, _token_matches
+    from netscan.api.app import _check_token, _client_ip, _request_guard
 
     state = get_state()
-    token = state.settings.api_token
     # The HTTP middleware doesn't see WebSockets: without this, any website
     # could read the feed (scanned hosts, API calls, commands) cross-origin.
     if _request_guard(state, "WEBSOCKET", ws.headers):
         await ws.close(code=4403)
         return
-    offered = ws.query_params.get("token", "")
-    if token and not _token_matches(offered, token):
-        limited = bool(offered) and _rate_limited(state, _client_ip(ws))
-        await ws.close(code=4429 if limited else 4401)
+    auth = _check_token(state, _client_ip(ws), ws.query_params.get("token", ""))
+    if auth != 200:
+        await ws.close(code=4429 if auth == 429 else 4401)
         return
     await ws.accept()
     try:

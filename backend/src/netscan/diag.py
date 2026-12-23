@@ -179,7 +179,11 @@ def traceroute(target: str, max_hops: int = 20, timeout: float = 1.0) -> dict[st
         args = [binary, "-n", "-q", "1", "-w", str(max(1, round(timeout))), "-m", str(max_hops), ip]
         try:
             out = subprocess.run(
-                args, capture_output=True, text=True, timeout=max_hops * (timeout + 1) + 5
+                args,
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=max_hops * (timeout + 1) + 5,
             ).stdout
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise DiagError(f"traceroute unavailable: {exc}") from exc

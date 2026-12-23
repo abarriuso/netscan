@@ -114,15 +114,17 @@ describe('api client', () => {
       await expect(api.devices()).resolves.toEqual([])
     })
 
-    it('treats the 429 limiter as a rejected token and prompts', async () => {
-      vi.spyOn(globalThis, 'fetch')
-        .mockResolvedValueOnce(jsonResponse({ detail: 'Too many failed authentication attempts' }, 429))
+    it('reports a 429 but keeps the token: the server refuses the address, not the token', async () => {
+      const detail = 'Too many wrong API tokens from this address. Try again in a minute'
+      const fetchMock = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(jsonResponse({ detail }, 429))
         .mockResolvedValue(jsonResponse({ v: 2 }))
-      submitToken('wrong')
-      const pending = api.overview()
-      await vi.waitFor(() => expect(prompts).toHaveBeenCalledTimes(1))
       submitToken('good')
-      await expect(pending).resolves.toEqual({ v: 2 })
+      await expect(api.overview()).rejects.toThrow(detail)
+      await expect(api.overview()).resolves.toEqual({ v: 2 })
+      expect(prompts).not.toHaveBeenCalled()
+      expect((fetchMock.mock.calls[1][1]?.headers as Record<string, string>)['X-API-Key']).toBe('good')
     })
 
     it('accepts the token pasted as the whole netscan.env line or quoted', () => {

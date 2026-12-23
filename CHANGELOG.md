@@ -71,6 +71,14 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   bloquean la IP) y un token con caracteres no ASCII da 401 en vez de 500.
 
 ### Seguridad
+- **El límite de intentos con el token ya bloquea.** Tras 10 tokens incorrectos
+  distintos en un minuto, esa dirección recibe 429 también con el correcto hasta
+  que pase el minuto. Antes el correcto entraba siempre, así que bastaba con
+  ignorar los 429 y seguir probando. Repetir un token incorrecto cuenta una sola
+  vez: un navegador o un Prometheus con el token antiguo no bloquea a nadie. El
+  dashboard ya no toma el 429 por un token rechazado: enseña el aviso y vuelve a
+  intentarlo. Los equipos que llegan al servidor desde una misma dirección
+  comparten la cuenta.
 - **Solo es pública la lectura del logo de una integración.** La excepción
   para `<img src>` abarcaba cualquier `GET` de una ruta terminada en `/logo`;
   ahora solo `GET`/`HEAD` de `/api/settings/integrations/<id>/logo`. Los logos
@@ -155,7 +163,17 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
   puntuaba 0. Ahora se mide por handshake TCP o se muestra "—".
 - Throughput: incluía conexión/TLS en el tiempo y subestimaba el ancho de banda.
 - Velocidad de enlace tomada de un adaptador virtual (Hyper-V) en vez del real.
-- Puertos cerrados que nunca desaparecían del inventario.
+- Puertos cerrados que nunca desaparecían del inventario, también los que solo
+  había encontrado RustScan: barre los 65535, pero el inventario solo daba por
+  cerrados los de la lista del escaneo.
+- Un byte que no es UTF-8 en la salida de una herramienta externa terminaba el
+  escaneo: WhatWeb, nmap y las demás repiten lo que manda cada equipo (un título
+  en Latin-1, un banner). Ahora se sustituye, también en `ping`, `arp`,
+  `ip neigh`, `route` y `traceroute`, y `testssl.sh` ya no pierde todos sus
+  hallazgos por uno de esos bytes.
+- `scripts/verify-nuclei.ps1` en Windows PowerShell 5.1: con el zip correcto
+  decía a la vez MATCH y NO MATCH, y con uno alterado no decía nada. Una raya
+  larga en los mensajes cerraba la cadena antes de tiempo.
 - Fingerprint HTTP/TLS perdido en routers con TLS antiguo y en proxies con SNI
   estricto; Proxmox (8006) no estaba entre los puertos comunes.
 - El propio host no aparecía en el inventario; el DNS inverso bloqueaba ~5 s
