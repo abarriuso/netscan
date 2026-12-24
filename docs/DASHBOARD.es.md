@@ -17,17 +17,11 @@ pestaña que abriste.
 
 ## Cabecera
 
-- **Logo, nombre y modo de descubrimiento.** La etiqueta indica cómo se
-  encuentran los hosts: `descubrimiento ARP` (ejecutándose como
-  administrador/root: ARP crudo con scapy) o `barrido ICMP (sin admin)`
-  (barrido de ping + la caché ARP del sistema: los mismos hosts en el segmento
-  local, algo más lento, rechazado por encima de un /20). `ICMP win-api`,
-  `dgram` o `raw` es el backend de los pings (API nativa o sockets ICMP, no un
-  proceso `ping` por sondeo); `subprocess` significa que tuvo que recurrir al
-  comando `ping` del sistema.
-- **Live / Polling / Offline.** Estado del flujo de eventos: WebSocket,
+- **Las nueve pestañas**, con la abierta subrayada. En el móvil se desplazan en
+  horizontal bajo el logo.
+- **En vivo / Por sondeo / Sin conexión.** Estado del flujo de eventos: WebSocket,
   respaldo por HTTP o API inaccesible.
-- Menú **Ejecutar scan** (atajos **R** rápido, **F** completo):
+- Menú **Escanear** (atajos **R** rápido, **F** completo):
   - *Escaneo rápido* — descubrimiento, DNS inverso, mDNS, los 27 puertos TCP
     más comunes, huella HTTP/TLS de las interfaces web y 5 ecos ICMP por host
     (más `nmap -sV` si está instalado). Unos 20–60 s en una /24.
@@ -36,14 +30,31 @@ pestaña que abriste.
     limitada a 10–20 objetivos). Minutos.
   - *Herramientas sueltas* — ejecuta una sola etapa (solo descubrimiento ARP,
     mDNS, nmap, RustScan, nuclei, whatweb, testssl.sh). Las que no están
-    instaladas aparecen deshabilitadas con "no instalado".
+    instaladas aparecen con "no instalado".
 - Mientras corre un escaneo la cabecera muestra la etapa, los hosts
   `hechos/total`, el tiempo transcurrido, una ETA lineal durante la etapa por
-  host, la última línea del backend (clic para saltar a En vivo) y una
-  etiqueta `fallback` si el progreso llega por HTTP polling en lugar de
-  WebSocket.
+  host y la última línea del backend (clic para saltar a En vivo); ahí mismo
+  avisa si el progreso llega por HTTP en lugar de WebSocket.
 - **ES/EN** cambia el idioma (arranca en el del navegador), **?** repite el
   tutorial y la **llave** abre el diálogo del token de la API.
+
+El **modo de descubrimiento** está al pie de cada página: `descubrimiento ARP`
+(ejecutándose como administrador/root: ARP crudo con scapy) o `barrido ICMP
+(sin admin)` (barrido de ping + la caché ARP del sistema: los mismos hosts en
+el segmento local, algo más lento, rechazado por encima de un /20). A su lado
+sale el backend de los pings (API nativa o sockets ICMP, no un proceso `ping`
+por sondeo), o el comando `ping` del sistema si tuvo que recurrir a él.
+
+## Las gráficas 3D
+
+Cinco pestañas empiezan con una gráfica que va de lado a lado de la ventana. Su
+texto es HTML normal, siempre del mismo tamaño y sin etiquetas que se tapen.
+Apunta a cualquier cosa para ver sus datos, haz clic en un equipo para abrir su
+perfil y arrastra para girar la gráfica. El cian es lo vivo o activo, el ámbar
+pide una mirada, el rojo es un fallo o un riesgo alto y el gris está
+desconectado. En el móvil, y en navegadores sin WebGL2, los mismos datos salen
+como lista o gráfica plana. Con "reducir movimiento" activado en el sistema no
+se mueve nada.
 
 ## 1 · En vivo — "¿está todo arriba ahora mismo?"
 
@@ -54,8 +65,9 @@ pestaña que abriste.
   gateway, RTT de Internet (a `live_wan_targets`, 1.1.1.1 y 8.8.8.8 por
   defecto), pérdida de Internet en el último minuto, y la cadencia de sondeo
   con la duración del último tick.
-- **Gráfica de latencia en vivo** de los últimos minutos (media LAN, gateway,
-  Internet y número de equipos que responden), refrescada cada 3 s.
+- **Gráfica de latencia en vivo** de los últimos minutos: una franja para el
+  gateway, otra para la media de la LAN y otra para Internet, refrescada cada
+  3 s. Apunta para ver los valores de ese momento y cuántos equipos respondían.
 - **Cómo se sondea un equipo:** eco ICMP → conexión TCP a un puerto que ya se
   sabe abierto → ARP (`SendARP` en Windows; en Linux la tabla de vecinos del
   kernel, donde `REACHABLE` cuenta como arriba). El paso ARP demuestra que el
@@ -78,11 +90,13 @@ pestaña que abriste.
 
 Es la pestaña de la captura del principio de este README.
 
-- **Tarjetas KPI**, cada una con una cifra real debajo: equipos en línea
+- **Cifras clave**, cada una con una cifra real debajo: equipos en línea
   (nuevos en las últimas 24 h), equipos sin verificar, alertas sin leer,
   calidad media (y el peor equipo), latencia media (y p95), último escaneo
-  (duración y próximo escaneo programado). Pasa el ratón por una tarjeta para
-  ver su fórmula exacta.
+  (duración y próximo escaneo programado). Pasa el ratón por la calidad o
+  la latencia para ver su fórmula exacta.
+- **Una columna por equipo**, tan alta como su latencia, sus puertos abiertos o
+  su calidad. Un equipo desconectado se puede despertar desde su ficha.
 - **Estado del sistema** del host de NetScan: CPU por núcleo, RAM/swap,
   discos, tráfico en vivo por interfaz con velocidad de enlace, el proceso de
   NetScan, peticiones servidas, clientes WebSocket, si hay autenticación, si el
@@ -104,24 +118,26 @@ Es la pestaña de la captura del principio de este README.
   jitter, pérdida, **calidad 0–100**, **riesgo 0–100**, puertos abiertos (con
   la versión de `nmap -sV` en el tooltip cuando se conoce) y confianza.
 - Columnas ordenables (los valores sin dato siempre van al final) y filtro de
-  texto. En el móvil la tabla pasa a tarjetas apiladas que conservan todas las
-  métricas.
+  texto. En el móvil la tabla pasa a una lista que conserva todas las métricas.
 - Acciones por fila: **marcar como confiable** (quita el factor de riesgo "no
   verificado" y la marca de revisión), **test de velocidad**
-  (latencia/jitter/pérdida/handshake TCP a demanda) y **Wake-on-LAN**.
+  (latencia/jitter/pérdida/handshake TCP a demanda) y, en los desconectados,
+  **Wake-on-LAN**.
 - **Exportar** a CSV o JSON con rol, riesgo y disponibilidad de 24 h.
 - Clic en un nombre abre el **perfil del equipo** (ver abajo).
 
 ## 4 · Mapa — dónde está cada equipo
 
-![Pestaña Mapa: radar de latencia y mapa de direcciones IP](screenshots/map.es.png)
+![Pestaña Mapa: radar de latencia en 3D y mapa de direcciones IP](screenshots/map.es.png)
 
 - **Radar de latencia**: el gateway en el centro; cada equipo a una distancia
   igual a su RTT en vivo en escala logarítmica (anillos en 0,5 / 1 / 5 / 20 /
-  100 ms). Sector e icono = rol, tamaño del nodo = puertos abiertos, anillo
-  pulsante = riesgo alto/crítico, punto ámbar = no confiable, discontinuo =
-  desconectado. Arrastra para mover, rueda para hacer zoom, etiquetas por
-  nombre, IP o ninguna; clic en un nodo para su perfil.
+  100 ms, y uno discontinuo para los desconectados o sin medir). Sector e icono
+  = rol, tamaño del bloque = puertos abiertos, enlace y nombre en rojo = riesgo
+  alto/crítico, punto ámbar = sin verificar, y la luz de cada enlace va más
+  lenta cuanto más tarda en responder. Elige un rol para dejar encendidos solo
+  sus equipos. Arrastra para girar, zoom con los botones, etiquetas por nombre,
+  IP o ninguna; clic en un equipo para su perfil.
 - **Mapa de direcciones IP** de la subred escaneada: cada dirección coloreada
   como red, broadcast, gateway, este host, en uso (en línea/desconectado) o
   libre, con el porcentaje de ocupación. Admite hasta una /22 (1024
@@ -129,10 +145,13 @@ Es la pestaña de la captura del principio de este README.
 
 ## 5 · Seguridad — qué está expuesto y por qué importa
 
-![Pestaña Seguridad: resumen de riesgo, ranking, integridad del gateway y servicios expuestos](screenshots/security.es.png)
+![Pestaña Seguridad: resumen de riesgo, una torre por equipo y ranking](screenshots/security.es.png)
 
-- Resumen del **riesgo de la red**: puntuación media, equipos no confiables,
-  MACs aleatorias, certificados que caducan en < 30 días.
+- Resumen del **riesgo de la red**: puntuación media, equipos en cada
+  nivel, equipos sin verificar, MACs aleatorias, certificados que caducan en
+  < 30 días y hallazgos de los escáneres.
+- **Una torre por equipo**, tan alta como su puntuación, de mayor a menor (los
+  48 con más riesgo).
 - **Ranking de riesgo**: cada equipo con su puntuación 0–100 y cada factor
   desglosado con puntos, evidencia y solución. Escala: 0–19 bajo · 20–44 medio
   · 45–69 alto · 70–100 crítico. Los factores son heurísticos y
@@ -154,8 +173,10 @@ Es la pestaña de la captura del principio de este README.
 
 ## 6 · Analítica — cómo evoluciona la red
 
-![Pestaña Analítica: tendencias por escaneo, top de fabricantes/SO/puertos y servicios web](screenshots/analytics.es.png)
+![Pestaña Analítica: matriz de puertos y tendencias por escaneo](screenshots/analytics.es.png)
 
+- **Matriz de puertos**: equipos en filas, puertos en columnas y un bloque por
+  cada puerto abierto, ámbar si es de riesgo (hasta 40 equipos y 28 puertos).
 - **Tendencias en el tiempo**, un punto por escaneo: latencia media, calidad
   media, throughput medio, equipos por escaneo, pérdida de paquetes y equipos
   que responden ICMP. Necesita al menos 2 escaneos; se guardan los últimos
@@ -169,7 +190,7 @@ Es la pestaña de la captura del principio de este README.
 
 ## 7 · Herramientas — diagnóstico desde el host de NetScan
 
-![Pestaña Herramientas: resultados de tiempos HTTP, inspector TLS y consulta DNS](screenshots/tools.es.png)
+![Pestaña Herramientas: resultados de tiempos HTTP, ping y traceroute](screenshots/tools.es.png)
 
 Todo se ejecuta en el **servidor**, así que los resultados muestran la red
 vista desde la máquina que ejecuta NetScan, no desde tu navegador. No hacen
@@ -194,7 +215,7 @@ falta binarios externos, y cada sondeo se emite también a la terminal (filtro
 ![Pestaña Integraciones: Proxmox VE, TrueNAS, AdGuard Home, Pi-hole y marcadores](screenshots/integrations.es.png)
 
 - **Proxmox VE** (varios nodos/clústeres): invitados (VMs y CTs) con estado,
-  vCPUs y memoria (se listan los 8 primeros), invitados en marcha/total y
+  vCPUs y memoria, CPU y memoria de cada nodo, invitados en marcha/total y
   versión de PVE.
 - **TrueNAS** CORE/SCALE: pools con capacidad usada y salud, y alertas del
   sistema. (La API también recoge discos y resultados SMART; el panel todavía
@@ -247,7 +268,7 @@ solución) y **línea temporal** (cada evento registrado de ese equipo).
 
 ## Tutorial de primera visita
 
-En la primera visita un **tutorial guiado** (foco sobre cada elemento,
-contador de misiones, diálogo que se escribe solo; → / Enter, ← y Esc) recorre
+En la primera visita un **tutorial guiado** (foco sobre cada elemento y
+contador de pasos; → / Enter, ← y Esc) recorre
 todas las secciones y ofrece lanzar el primer escaneo rápido. Repítelo cuando
 quieras con el botón **?**.

@@ -1,7 +1,26 @@
-// Just enough 4×4 matrix math for one orbiting camera. Column-major, like GL.
+// Just enough vector and 4×4 matrix math for the 3D charts. Column-major, like GL.
 
 export type Vec3 = [number, number, number]
 export type Mat4 = Float32Array
+
+export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+export const mix = (a: Vec3, b: Vec3, t: number): Vec3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
+/** Quick to start, long and soft to settle. */
+export const easeOut = (t: number) => 1 - Math.pow(1 - clamp(t, 0, 1), 4)
+
+export const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+export const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+export const normalize = (v: Vec3): Vec3 => {
+  const len = Math.hypot(...v) || 1
+  return [v[0] / len, v[1] / len, v[2] / len]
+}
+
+/** "#2de2e6" → [r, g, b] in 0..1. */
+export function hex(c: string): Vec3 {
+  const n = parseInt(c.replace('#', ''), 16)
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
+}
 
 export function perspective(fovY: number, aspect: number, near: number, far: number): Mat4 {
   const f = 1 / Math.tan(fovY / 2)
@@ -15,37 +34,22 @@ export function perspective(fovY: number, aspect: number, near: number, far: num
   return m
 }
 
-export function lookAt(eye: Vec3, target: Vec3, up: Vec3 = [0, 1, 0]): Mat4 {
-  let zx = eye[0] - target[0]
-  let zy = eye[1] - target[1]
-  let zz = eye[2] - target[2]
-  let len = Math.hypot(zx, zy, zz) || 1
-  zx /= len
-  zy /= len
-  zz /= len
-  let xx = up[1] * zz - up[2] * zy
-  let xy = up[2] * zx - up[0] * zz
-  let xz = up[0] * zy - up[1] * zx
-  len = Math.hypot(xx, xy, xz) || 1
-  xx /= len
-  xy /= len
-  xz /= len
-  const yx = zy * xz - zz * xy
-  const yy = zz * xx - zx * xz
-  const yz = zx * xy - zy * xx
+/** The camera's own axes: right, up and backwards (towards the eye). */
+export function basis(eye: Vec3, target: Vec3): { x: Vec3; y: Vec3; z: Vec3 } {
+  const z = normalize(sub(eye, target))
+  const x = normalize(cross([0, 1, 0], z))
+  return { x, y: cross(z, x), z }
+}
+
+export function lookAt(eye: Vec3, target: Vec3): Mat4 {
+  const { x, y, z } = basis(eye, target)
   const m = new Float32Array(16)
-  m[0] = xx
-  m[1] = yx
-  m[2] = zx
-  m[4] = xy
-  m[5] = yy
-  m[6] = zy
-  m[8] = xz
-  m[9] = yz
-  m[10] = zz
-  m[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2])
-  m[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2])
-  m[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2])
+  ;[x, y, z].forEach((axis, row) => {
+    m[row] = axis[0]
+    m[4 + row] = axis[1]
+    m[8 + row] = axis[2]
+    m[12 + row] = -(axis[0] * eye[0] + axis[1] * eye[1] + axis[2] * eye[2])
+  })
   m[15] = 1
   return m
 }
@@ -54,60 +58,17 @@ export function multiply(a: Mat4, b: Mat4): Mat4 {
   const out = new Float32Array(16)
   for (let c = 0; c < 4; c++) {
     for (let r = 0; r < 4; r++) {
-      out[c * 4 + r] =
-        a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]
+      out[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]
     }
   }
   return out
 }
 
-/** World point → CSS pixels inside a w×h box; `visible` is false behind the camera. */
-export function project(m: Mat4, p: Vec3, w: number, h: number): { x: number; y: number; depth: number; visible: boolean } {
-  const x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]
-  const y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]
-  const z = m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]
-  const ww = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]
-  if (ww <= 0.0001) return { x: 0, y: 0, depth: 1, visible: false }
-  return {
-    x: ((x / ww) * 0.5 + 0.5) * w,
-    y: (1 - ((y / ww) * 0.5 + 0.5)) * h,
-    depth: z / ww,
-    visible: true,
-  }
-}
-
-export interface Camera {
-  target: Vec3
-  /** Radians around the vertical axis; 0 looks straight down -z. */
-  yaw: number
-  /** Radians above the horizon. */
-  pitch: number
-  distance: number
-  /** Vertical field of view, radians. */
-  fov: number
-}
-
-export function cameraEye(c: Camera): Vec3 {
-  const cp = Math.cos(c.pitch)
-  return [
-    c.target[0] + Math.sin(c.yaw) * cp * c.distance,
-    c.target[1] + Math.sin(c.pitch) * c.distance,
-    c.target[2] + Math.cos(c.yaw) * cp * c.distance,
-  ]
-}
-
-export function viewProjection(c: Camera, aspect: number): Mat4 {
-  const eye = cameraEye(c)
-  return multiply(perspective(c.fov, aspect, 0.1, 400), lookAt(eye, c.target))
-}
-
-export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
-export const lerp = (a: number, b: number, t: number) => a + (b - a) * t
-/** Quick to start, long and soft to settle. */
-export const easeOut = (t: number) => 1 - Math.pow(1 - clamp(t, 0, 1), 4)
-
-/** "#2de2e6" → [r, g, b] in 0..1. */
-export function hex(c: string): Vec3 {
-  const n = parseInt(c.replace('#', ''), 16)
-  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
+/** World point → pixels inside a w×h box; null when it is behind the camera. */
+export function project(m: Mat4, p: Vec3, w: number, h: number): { x: number; y: number } | null {
+  const cw = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]
+  if (cw <= 0.0001) return null
+  const cx = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]
+  const cy = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]
+  return { x: ((cx / cw) * 0.5 + 0.5) * w, y: (0.5 - (cy / cw) * 0.5) * h }
 }

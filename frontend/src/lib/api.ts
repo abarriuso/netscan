@@ -9,7 +9,9 @@ import type {
   DeviceRecord,
   DnsBenchResult,
   DnsResult,
+  Finding,
   HttpCheckResult,
+  HttpInfo,
   IntegrationKind,
   IntegrationSetting,
   IpMapData,
@@ -130,10 +132,6 @@ export function cancelAuth() {
   resolvePending = null
 }
 
-export function clearToken() {
-  localStorage.removeItem('netscan_token')
-}
-
 /** True while the saved token (or the lack of one) is the one the server
  *  already rejected — sending it again would just be another failed login. */
 export function tokenRejected(): boolean {
@@ -206,7 +204,7 @@ export async function errorFromResponse(resp: Response, path: string): Promise<E
       resp.status >= 500
         ? 'internal server error'
         : resp.status === 0
-          ? 'no connection'
+          ? NO_CONNECTION
           : (resp.statusText || `HTTP ${resp.status}`)
   }
   const err = new Error(detail) as Error & { status?: number; path?: string }
@@ -214,6 +212,9 @@ export async function errorFromResponse(resp: Response, path: string): Promise<E
   err.path = path
   return err
 }
+
+/** The message of the error thrown when the backend cannot be reached at all. */
+export const NO_CONNECTION = 'no connection'
 
 /** fetch() + one telemetry line per request: method, path, status, wall
  *  time measured in the browser (network + server) and response size. */
@@ -233,7 +234,8 @@ async function traced(method: string, path: string, init: RequestInit): Promise<
     return resp
   } catch (e) {
     logFront('http', `${method} ${path} → network error: ${(e as Error).message}`, 'error', { method, path })
-    throw e
+    // Each browser words this differently, and always in English.
+    throw new Error(NO_CONNECTION, { cause: e })
   }
 }
 
@@ -415,17 +417,7 @@ export interface LatestScanDevice {
   ip: string
   hostname: string
   mdns_name: string
-  http: {
-    url: string
-    status_code: number
-    title: string
-    server: string
-    // Optional: scans persisted before these fields existed won't have them.
-    tech?: string[]
-    final_url?: string
-    error?: string
-    tls: { issuer: string; days_remaining: number | null; self_signed: boolean; version: string } | null
-  }[]
+  http: HttpInfo[]
 }
 
 export interface LatestScan {
@@ -433,7 +425,7 @@ export interface LatestScan {
   duration_s: number
   total_devices: number
   devices: LatestScanDevice[]
-  vulnerabilities: { tool?: string; template: string; severity: string; name: string; matched_at: string }[]
+  vulnerabilities: Finding[]
   discovery_method?: string
   mode?: string
   skipped?: string[]

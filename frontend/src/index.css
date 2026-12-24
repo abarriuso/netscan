@@ -5,35 +5,28 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * NetScan: a black room where the network is the only thing lit.
+ *
+ *   1. Black, not grey. Things sit on the page, set apart by space and
+ *      hairlines; there are no boxes, and shadows only under what floats.
+ *   2. One light: cyan, for what is alive or active. Amber means look at it,
+ *      red means failure. Everything else, "all fine" included, is white and grey.
+ *   3. Each page opens with one enormous thin figure or word; what follows is
+ *      small and quiet. Sizes in between are kept to a minimum.
+ *   4. Geist for words, Geist Mono only for literal output (logs, commands).
+ *      Nothing is dimmer than --muted-foreground (6.9:1) or smaller than 11px.
+ *   5. Motion only says something changed, and stops under reduced motion.
+ *
+ * Fonts are bundled (@fontsource), so the dashboard works offline. Colours are
+ * RGB triplets so Tailwind's opacity modifiers work; lib/palette.ts repeats the
+ * ones that WebGL and SVG need as literals.
+ */
 @layer base {
-  /*
-   * NetScan — "dark room" theme.
-   *
-   * The page is a black room and the network is the only thing lit in it:
-   *   1. Black, not grey. Things sit on the page, set apart by space and
-   *      hairlines; there are almost no boxes and no shadows.
-   *   2. One light: the cyan the project has always had, for what is alive or
-   *      active. Amber means look at it, red means failure. Everything else,
-   *      "all fine" included, is white and grey.
-   *   3. Geist for words, Geist Mono only for literal strings (IPs, MACs,
-   *      ports, commands). Labels are sentence case, never shouted.
-   *   4. Big figures are thin and large; small text is never dimmer than
-   *      --muted-foreground (6.9:1 on the background).
-   *   5. Motion only says something changed, and stops under reduced motion.
-   *
-   * Fonts are bundled (@fontsource), so the dashboard works offline and makes
-   * no request to a font CDN.
-   *
-   * Colors are space-separated RGB triplets so Tailwind's
-   * `rgb(var(--x) / <alpha-value>)` opacity modifier keeps working.
-   */
-  :root,
-  .dark {
+  :root {
     color-scheme: dark;
     --background: 4 5 7;
     --foreground: 232 236 240;
-    --card: 10 12 15;
-    --card-foreground: 232 236 240;
     --popover: 12 14 18;
     --popover-foreground: 232 236 240;
     --primary: 45 226 230;
@@ -46,25 +39,23 @@
     --accent-foreground: 232 236 240;
     --destructive: 255 92 108;
     --destructive-foreground: 4 5 7;
+    --warn: 255 196 77;
     --border: 30 35 43;
     --input: 44 51 62;
     --ring: 45 226 230;
     --radius: 0.375rem;
-    --warn: 255 196 77;
-
-    /* Literal colors for SVG/canvas/WebGL, where rgb(var()) can't be used. */
-    --accent-cyan: #2de2e6;
-    --accent-cyan-deep: #0b6f78;
-    --accent-slate: #8e98a6;
 
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-    --hairline: rgb(255 255 255 / 0.07);
+    /* The page's side margin, and the heights of the bars at its top and bottom. */
+    --gutter: clamp(1rem, 2.8vw, 3.5rem);
+    --bar: 3.5rem;
+    --dock: 2.25rem;
   }
-}
 
-@layer base {
   * {
     @apply border-border;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.14) transparent;
   }
   html {
     background: rgb(var(--background));
@@ -75,18 +66,16 @@
     font-feature-settings: 'ss01', 'cv11';
     text-rendering: optimizeLegibility;
   }
-  h1,
-  h2,
-  h3 {
-    letter-spacing: -0.015em;
-  }
   ::selection {
     background: rgb(var(--primary));
     color: rgb(var(--primary-foreground));
   }
-}
+  :focus-visible {
+    outline: 1.5px solid rgb(var(--ring));
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
 
-@layer utilities {
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -98,140 +87,161 @@
   }
 }
 
-@layer utilities {
-  /* The room: black, with the faintest cyan light falling from above. */
-  .app-bg {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background:
-      radial-gradient(120% 60% at 50% -18%, rgb(45 226 230 / 0.06), transparent 62%),
-      rgb(var(--background));
+@layer components {
+  /* A page: one centred column, and the full width for whatever asks for it. */
+  .page {
+    display: grid;
+    grid-template-columns:
+      [full-start] minmax(var(--gutter), 1fr)
+      [content-start] minmax(0, 110rem) [content-end]
+      minmax(var(--gutter), 1fr) [full-end];
+    row-gap: clamp(4.5rem, 8vw, 8rem);
+  }
+  .page[hidden] {
+    display: none;
+  }
+  .page > *,
+  .stage > * {
+    grid-column: content;
+    min-width: 0;
+  }
+  .page > .bleed,
+  .stage > .bleed {
+    grid-column: full;
   }
 
-  /* A panel: barely there. A whisper of fill and a hairline, no shadow. */
-  .glass {
-    position: relative;
-    background: rgb(255 255 255 / 0.018);
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius);
-  }
-  .glass-strong {
-    background: rgb(var(--secondary));
-  }
-  .card-hover {
-    transition: border-color 0.2s ease, background-color 0.2s ease;
-  }
-  .card-hover:hover {
-    border-color: rgb(var(--primary) / 0.35);
-    background-color: rgb(255 255 255 / 0.03);
+  /* The opening of a page: a giant figure, and a 3D scene filling the rest of the window. */
+  .stage {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-template-rows: auto 1fr;
+    min-height: min(100svh - var(--bar) - var(--dock), 68rem);
   }
 
-  /* Small label: sentence case, quiet, never monospace. */
-  .kbd-label {
-    font-size: 12px;
-    font-weight: 450;
-    letter-spacing: 0;
-    color: rgb(var(--muted-foreground));
-  }
-
-  /* A big, thin figure. */
+  /* Anything built from a big number: tight, thin, and with digits that line up. */
   .figure {
     font-weight: 300;
     letter-spacing: -0.045em;
-    line-height: 0.95;
+    line-height: 1;
     font-variant-numeric: tabular-nums;
   }
-  .figure-unit {
-    font-weight: 300;
-    letter-spacing: -0.01em;
+
+  /* Underlined words: the navigation and every set of options. */
+  .word {
+    position: relative;
+    white-space: nowrap;
     color: rgb(var(--muted-foreground));
+    transition: color 0.15s ease;
+  }
+  /* Short words are hard to hit: the area to click goes past them. */
+  .word::before {
+    content: '';
+    position: absolute;
+    inset: 0 -0.375rem;
+  }
+  .word:hover,
+  .word:is([data-state='active'], [aria-checked='true'], [aria-pressed='true']) {
+    color: rgb(var(--foreground));
+  }
+  .word::after {
+    content: '';
+    position: absolute;
+    inset: auto var(--word-inset, 0) 0;
+    height: 1.5px;
+    background: rgb(var(--primary));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s var(--ease-out);
+  }
+  .word:is([data-state='active'], [aria-checked='true'], [aria-pressed='true'])::after {
+    transform: scaleX(1);
   }
 
-  .text-gradient {
-    color: rgb(var(--primary));
+  /* Text pinned to a 3D scene, and the line that ties it to its point when it
+     had to step aside. */
+  .scene-label {
+    display: grid;
+    position: absolute;
+    top: 0;
+    left: 0;
+    white-space: nowrap;
+    text-shadow:
+      0 0 3px rgb(var(--background)),
+      0 0 8px rgb(var(--background));
+    transition: opacity 0.25s ease;
+    will-change: transform;
   }
-
-  /* Edge to edge: break out of the centered column to the viewport's sides. */
-  .bleed {
-    width: 100vw;
-    margin-left: calc(50% - 50vw);
-  }
-
-  .copyable {
+  button.scene-label {
+    pointer-events: auto;
     cursor: pointer;
-    background-image: linear-gradient(rgb(var(--primary) / 0.7), rgb(var(--primary) / 0.7));
-    background-repeat: no-repeat;
-    background-position: 0 100%;
-    background-size: 0% 1px;
-    transition: background-size 0.2s var(--ease-out), color 0.15s ease;
+  }
+  /* A target bigger than its text. */
+  button.scene-label::after {
+    content: '';
+    position: absolute;
+    inset: -5px -3px;
+  }
+  .scene-leader {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    transform-origin: 0 50%;
+    background: rgb(255 255 255 / 0.3);
+    transition: opacity 0.25s ease;
+  }
+  .scene-labels[data-hovering] button.scene-label:not([data-on]) {
+    opacity: 0.45;
+  }
+
+  /* A value that can be copied: underlined on hover, lit when it has been. */
+  .copyable {
+    background: linear-gradient(rgb(var(--primary)), rgb(var(--primary))) no-repeat 0 100% / 0 1px;
+    transition: background-size 0.2s var(--ease-out);
   }
   .copyable:hover {
-    color: rgb(var(--primary));
     background-size: 100% 1px;
   }
-  .copied-flash {
-    animation: copied-flash 0.6s ease-out;
+
+  /* An action shown only as an icon. */
+  .icon-button {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9999px;
+    color: rgb(var(--muted-foreground));
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
   }
-  @keyframes copied-flash {
-    0% { color: rgb(var(--primary)); }
-    100% { color: inherit; }
+  .icon-button:hover {
+    color: rgb(var(--foreground));
+    background: rgb(255 255 255 / 0.07);
+  }
+  .icon-button:disabled {
+    pointer-events: none;
+    opacity: 0.5;
+  }
+  .icon-button svg {
+    width: 1rem;
+    height: 1rem;
   }
 
   .press {
-    transition: transform 0.1s var(--ease-out), background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    transition:
+      transform 0.1s var(--ease-out),
+      color 0.15s ease,
+      background-color 0.15s ease;
   }
   .press:active {
     transform: scale(0.97);
   }
+}
 
-  .row-in {
-    animation: row-in 0.4s var(--ease-out) both;
-    animation-delay: calc(min(var(--row-i, 0), 24) * 16ms);
-  }
-  @keyframes row-in {
-    from { opacity: 0; transform: translateY(3px); }
-    to { opacity: 1; transform: none; }
-  }
-
-  .tick-update {
-    animation: tick-update 0.8s ease-out;
-  }
-  @keyframes tick-update {
-    0% { color: rgb(var(--primary)); }
-    100% { color: inherit; }
-  }
-
-  .sort-active {
-    position: relative;
-  }
-  .sort-active::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: -3px;
-    height: 1px;
-    width: 100%;
-    background: rgb(var(--primary));
-    transform-origin: left;
-    animation: sort-wipe 0.25s var(--ease-out) both;
-  }
-  @keyframes sort-wipe {
-    from { transform: scaleX(0); }
-    to { transform: scaleX(1); }
-  }
-
-  .logo-ping {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: logo-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
-  }
-  @keyframes logo-ping {
-    0% { transform: scale(1); opacity: 0.9; }
-    80%, 100% { transform: scale(2.6); opacity: 0; }
-  }
-
+@layer utilities {
   /* A status dot with a soft ring pulsing out of it. */
   .pulse-dot {
     position: relative;
@@ -242,87 +252,77 @@
     inset: 0;
     border-radius: inherit;
     background: currentColor;
-    animation: pulse-dot 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    animation: pulse-dot 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
   }
   @keyframes pulse-dot {
-    0% { transform: scale(1); opacity: 0.6; }
-    80%, 100% { transform: scale(3); opacity: 0; }
+    0% {
+      transform: scale(1);
+      opacity: 0.6;
+    }
+    80%,
+    100% {
+      transform: scale(3);
+      opacity: 0;
+    }
   }
 
-  /* Sections rise into place as they scroll into view: a scroll-driven
-     animation, so it costs nothing on the main thread. Browsers without it
-     just show them. */
+  /* Sections rise into place as they scroll into view. Browsers without
+     scroll-driven animations just show them. */
   @supports (animation-timeline: view()) {
-    .reveal {
-      animation: reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 35%;
-    }
-    @keyframes reveal {
-      from { opacity: 0; transform: translateY(16px); }
-      to { opacity: 1; transform: none; }
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal {
+        animation: reveal linear both;
+        animation-timeline: view();
+        animation-range: entry 0px entry 180px;
+      }
     }
   }
-
-  /* Underlined text tabs (the top navigation). */
-  .nav-tab::after {
-    content: '';
-    position: absolute;
-    left: 10px;
-    right: 10px;
-    bottom: -1px;
-    height: 1.5px;
-    background: rgb(var(--primary));
-    transform: scaleX(0);
-    transition: transform 0.35s var(--ease-out);
-  }
-  .nav-tab[data-state='active']::after {
-    transform: scaleX(1);
+  @keyframes reveal {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
   }
 }
 
-/* Switching tabs cross-fades the content with a short rise (View Transitions
-   API; browsers without it switch instantly). */
-::view-transition-old(panel) {
-  animation: vt-out 0.14s ease-in both;
+/* Changing tab: the old page drops away, the new one rises, the line under the
+   navigation slides across, and the 3D scene is not faded at all: its blocks
+   fly from the old chart to the new one (see lib/gl/cast.ts). */
+.nav-line {
+  view-transition-name: nav-line;
 }
-::view-transition-new(panel) {
-  animation: vt-in 0.45s var(--ease-out) both;
+.page {
+  view-transition-name: page;
 }
-@keyframes vt-out {
-  to { opacity: 0; transform: translateY(-4px); }
+.stage > .bleed {
+  view-transition-name: scene;
 }
-@keyframes vt-in {
-  from { opacity: 0; transform: translateY(10px); filter: blur(4px); }
+::view-transition-group(nav-line) {
+  animation-duration: 0.45s;
+  animation-timing-function: var(--ease-out);
 }
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
+::view-transition-old(page) {
+  animation: page-out 0.16s ease-in both;
+}
+::view-transition-new(page) {
+  animation: page-in 0.5s var(--ease-out) both;
+}
+::view-transition-old(scene) {
+  display: none;
+}
+::view-transition-new(scene),
+::view-transition-group(scene) {
+  animation: none;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
   }
 }
-
-@layer utilities {
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: rgb(255 255 255 / 0.1);
-    border-radius: 10px;
-    border: 3px solid transparent;
-    background-clip: padding-box;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgb(var(--primary) / 0.4);
-    background-clip: padding-box;
-  }
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: rgb(255 255 255 / 0.14) transparent;
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
   }
 }

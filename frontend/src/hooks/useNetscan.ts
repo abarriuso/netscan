@@ -4,9 +4,13 @@ import { api, progressSocket, tokenRejected, waitForNewToken } from '@/lib/api'
 import type { ScanProgress, ScanStage } from '@/types'
 import { useI18n } from '@/i18n/context'
 
+// The last answer of each getter, so a tab that opens again shows it at once
+// (and its 3D scene can rearrange the previous one's blocks) while it refetches.
+const lastAnswers = new WeakMap<() => Promise<unknown>, unknown>()
+
 /** Poll an API getter on an interval; refreshKey forces an extra fetch. */
 export function usePoll<T>(getter: () => Promise<T>, intervalMs = 10000, refreshKey = 0) {
-  const [data, setData] = useState<T | null>(null)
+  const [data, setData] = useState<T | null>(() => (lastAnswers.get(getter) as T | undefined) ?? null)
   const [error, setError] = useState<string | null>(null)
   // Keep the latest getter in a ref: inline lambdas change identity every
   // render and would otherwise reset the interval on each render.
@@ -16,9 +20,10 @@ export function usePoll<T>(getter: () => Promise<T>, intervalMs = 10000, refresh
   })
 
   const refresh = useCallback(() => {
-    getterRef
-      .current()
+    const ask = getterRef.current
+    ask()
       .then((d) => {
+        lastAnswers.set(ask, d)
         setData(d)
         setError(null)
       })
@@ -140,76 +145,6 @@ export function useScanProgress() {
   }, [t])
 
   return { progress, scanning, elapsed, wsConnected, startScan }
-}
-
-/** Smoothly animate a numeric value toward its target with requestAnimationFrame
- *  (easeOutCubic). Respects prefers-reduced-motion. */
-export function useAnimatedNumber(target: number, duration = 700): number {
-  const [value, setValue] = useState(target)
-  const fromRef = useRef(target)
-  const rafRef = useRef<number>(0)
-
-  // Track the latest displayed value in an effect (never during render) so the
-  // next animation can start from wherever we currently are.
-  const valueRef = useRef(target)
-  useEffect(() => {
-    valueRef.current = value
-  }, [value])
-
-  useEffect(() => {
-    const reduce =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (reduce || !Number.isFinite(target)) {
-      rafRef.current = requestAnimationFrame(() => setValue(target))
-      return () => cancelAnimationFrame(rafRef.current)
-    }
-    fromRef.current = valueRef.current
-    let start = 0
-    const tick = (ts: number) => {
-      if (!start) start = ts
-      const t = Math.min((ts - start) / duration, 1)
-      const eased = 1 - Math.pow(1 - t, 3) // easeOutCubic
-      setValue(fromRef.current + (target - fromRef.current) * eased)
-      if (t < 1) rafRef.current = requestAnimationFrame(tick)
-    }
-    rafRef.current = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(rafRef.current)
-  }, [target, duration])
-
-  return value
-}
-
-export function formatBps(bytesPerSec?: number): string {
-  if (!bytesPerSec || bytesPerSec < 1) return '0 bps'
-  const bits = bytesPerSec * 8
-  const units = ['bps', 'Kbps', 'Mbps', 'Gbps']
-  let value = bits
-  let unit = 0
-  while (value >= 1000 && unit < units.length - 1) {
-    value /= 1000
-    unit++
-  }
-  return `${value.toFixed(value < 10 ? 1 : 0)} ${units[unit]}`
-}
-
-export function formatBytes(bytes?: number): string {
-  if (!bytes) return '—'
-  const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB']
-  let value = bytes
-  let unit = 0
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024
-    unit++
-  }
-  return `${value.toFixed(1)} ${units[unit]}`
-}
-
-export function formatUptime(seconds?: number): string {
-  if (!seconds) return '—'
-  const d = Math.floor(seconds / 86400)
-  const h = Math.floor((seconds % 86400) / 3600)
-  return d > 0 ? `${d}d ${h}h` : `${h}h ${Math.floor((seconds % 3600) / 60)}m`
 }
 
 /** Copy text to the clipboard and flash a short-lived "copied" flag per value.

@@ -1,13 +1,7 @@
-import { cn } from "@/lib/utils"
+import type { ComponentProps } from 'react'
+import { cn } from '@/lib/utils'
 
-function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="skeleton"
-      className={cn("bg-accent animate-pulse rounded-md", className)}
-      {...props}
-    />
-  )
+/** Holds the place of something that is still loading. */
+export function Skeleton({ className, ...props }: ComponentProps<'div'>) {
+  return <div className={cn('animate-pulse rounded-md bg-white/[0.05]', className)} {...props} />
 }
-
-export { Skeleton }

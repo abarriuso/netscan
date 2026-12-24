@@ -19,7 +19,7 @@ describe('first-run tour', () => {
     const onNavigate = vi.fn()
     render(<Tour onNavigate={onNavigate} />)
     expect(screen.getByRole('heading', { name: 'Welcome to NetScan' })).toBeInTheDocument()
-    expect(screen.getByText(/step 1 of 15/)).toBeInTheDocument()
+    expect(screen.getByText(/step 1 of 15/i)).toBeInTheDocument()
 
     next() // scan
     next() // mode
@@ -27,7 +27,7 @@ describe('first-run tour', () => {
     expect(onNavigate).not.toHaveBeenCalled()
     next() // live
     expect(onNavigate).toHaveBeenLastCalledWith('live')
-    expect(screen.getByText(/step 5 of 15/)).toBeInTheDocument()
+    expect(screen.getByText(/step 5 of 15/i)).toBeInTheDocument()
     next() // overview
     expect(onNavigate).toHaveBeenLastCalledWith('resumen')
 

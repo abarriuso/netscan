@@ -38,14 +38,7 @@ export function useMergedFeed(): FeedLine[] {
 }
 
 /** Latest backend line whose source is one of `sources` (header ticker). */
-export function useLastBackLine(sources: string[], minLevel: 'debug' | 'info' = 'info'): FeedLine | null {
+export function useLastBackLine(sources: readonly string[]): FeedLine | null {
   const back = useBackLines()
-  return useMemo(() => {
-    for (let i = back.length - 1; i >= 0; i--) {
-      const l = back[i]
-      if (sources.includes(l.source) && (minLevel === 'debug' || l.level !== 'debug')) return l
-    }
-    return null
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [back, minLevel, sources.join(',')])
+  return useMemo(() => back.filter((l) => sources.includes(l.source) && l.level !== 'debug').at(-1) ?? null, [back, sources])
 }

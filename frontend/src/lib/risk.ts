@@ -1,11 +1,28 @@
-import type { RiskLevel } from '@/types'
+import type { RiskFactor } from '@/types'
 
-/** Colour classes per risk level. Only what needs attention is coloured: amber
- *  to look at, red to act on (critical is the heavier of the two reds). */
-export const LEVEL_STYLE: Record<RiskLevel | 'info', { text: string; bar: string }> = {
-  low: { text: 'text-foreground', bar: 'bg-white/40' },
-  medium: { text: 'text-warn', bar: 'bg-warn' },
-  high: { text: 'text-destructive', bar: 'bg-destructive' },
-  critical: { text: 'text-destructive font-semibold', bar: 'bg-destructive' },
-  info: { text: 'text-muted-foreground', bar: 'bg-muted-foreground' },
+type Severity = RiskFactor['severity']
+
+/** Text colour per risk level: amber to look at, red to act on, and nothing for
+ *  what is fine (critical is the heavier of the two reds). */
+export const LEVEL_TEXT: Record<Severity, string> = {
+  info: 'text-muted-foreground',
+  low: 'text-foreground',
+  medium: 'text-warn',
+  high: 'text-destructive',
+  critical: 'text-destructive font-medium',
+}
+
+/** The same for bars. */
+export const LEVEL_BAR: Record<Severity, string> = {
+  info: 'bg-muted-foreground',
+  low: 'bg-white/40',
+  medium: 'bg-warn',
+  high: 'bg-destructive',
+  critical: 'bg-destructive',
+}
+
+/** Scanners write severities as they please ("unknown", "Medium"): fit them to ours. */
+export function severityOf(raw: string): Severity {
+  const s = raw.toLowerCase()
+  return s in LEVEL_TEXT ? (s as Severity) : 'info'
 }

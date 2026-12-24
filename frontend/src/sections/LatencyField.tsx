@@ -1,209 +1,171 @@
-import { useMemo, useState } from 'react'
-import Scene3D, { type HoverTarget, type SceneLabel } from '@/components/Scene3D'
-import type { Geometry, RGBA } from '@/lib/gl/geometry'
-import { hex, type Camera } from '@/lib/gl/math'
-import { fmtMs } from '@/lib/format'
+import { useMemo, useState, type ReactNode } from 'react'
+import Scene3D, { type SceneLabel } from '@/components/Scene3D'
+import SceneCard from '@/components/SceneCard'
 import { useI18n } from '@/i18n/context'
+import { fmtDuration, fmtMs, fmtNum, fmtTime } from '@/lib/format'
+import type { Insets, Ray, View } from '@/lib/gl/camera'
+import type { Geometry, RGBA } from '@/lib/gl/geometry'
+import { clamp, type Vec3 } from '@/lib/gl/math'
+import { CYAN, GL, GREY, WHITE } from '@/lib/palette'
 import type { LivePoint } from '@/types'
 
-/** World width of the time axis: the camera backs off to keep it edge to edge. */
+/** World size of the chart: time across, milliseconds up, one lane per series. */
 const SPAN = 34
-const MAX_H = 6
-const LANE_GAP = 3.2
+const TOP = 6
+const LANE_GAP = 2.6
+const LEFT = -SPAN / 2
+const RIGHT = SPAN / 2
 
-/** The lane whose ruler carries the ms labels: the LAN average, in the middle. */
-const RULER = 1
+// Front to back: the gateway (usually the lowest) first, so the taller curtains
+// stand behind the shorter ones.
+const LANES = [
+  { key: 'gateway_ms', css: WHITE, gl: GL.white, labelKey: 'liveGateway' },
+  { key: 'latency_ms', css: CYAN, gl: GL.cyan, labelKey: 'liveLanAvg' },
+  { key: 'wan_ms', css: GREY, gl: GL.grey, labelKey: 'liveWan' },
+] as const
+const laneZ = (i: number) => -i * LANE_GAP
+const BACK = laneZ(LANES.length - 1) - 0.6
+/** The lane whose ruler carries the numbers. */
+const RULER = laneZ(1)
 
-type SeriesKey = 'latency_ms' | 'gateway_ms' | 'wan_ms'
-
-// Front to back: the gateway (usually the lowest), the LAN average, then the
-// Internet, so the taller curtains stand behind the shorter ones.
-const SERIES: { key: SeriesKey; color: string; labelKey: 'liveLanAvg' | 'liveGateway' | 'liveWan' }[] = [
-  { key: 'gateway_ms', color: '#d8e6f0', labelKey: 'liveGateway' },
-  { key: 'latency_ms', color: '#2de2e6', labelKey: 'liveLanAvg' },
-  { key: 'wan_ms', color: '#7f8a98', labelKey: 'liveWan' },
-]
-
-function clock(iso: string): string {
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const VIEW: View = {
+  yaw: 0,
+  pitch: 0.3,
+  lift: [0.3, 9],
+  fov: 0.28,
+  bounds: [
+    [LEFT, 0, 0],
+    [RIGHT, 0, 0],
+    [LEFT, TOP, BACK],
+    [RIGHT, TOP, BACK],
+  ],
 }
+const INSET: Insets = { top: 20, right: 150, bottom: 44, left: 78 }
 
-/** A round top for the axis: 1, 2, 5, 10, 20, 50… */
-function niceMax(v: number): number {
-  const top = Math.max(v, 1)
-  const p = Math.pow(10, Math.floor(Math.log10(top)))
-  for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (top <= m * p) return m * p
-  return 10 * p
+const line = (a: number): RGBA => [...GL.line, a]
+
+/** A round top for the scale: 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 15, 20… */
+function niceTop(v: number): number {
+  const p = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1))))
+  return ([1, 1.5, 2, 3, 4, 5, 6, 8].find((m) => v <= m * p) ?? 10) * p
 }
 
 /**
- * The Live view's chart: LAN, gateway and Internet round-trip times as three
- * curtains of light standing one behind the other, time running left to right
- * across the whole width. The ms scale is drawn on the back wall and labelled
- * in plain text on the left; each curtain is named, with its latest value, at
- * its right end; pointing anywhere reads out every series at that moment.
+ * The network's pulse: gateway, LAN and Internet round-trip times as three
+ * curtains of light, one behind the other, with time running to the right.
+ * Pointing anywhere reads every series at that moment.
  */
-export default function LatencyField({ series, intervalS, fallback }: { series: LivePoint[]; intervalS: number; fallback: React.ReactNode }) {
+export default function LatencyField({ series, intervalS, flat }: { series: LivePoint[]; intervalS: number; flat: ReactNode }) {
   const { t } = useI18n()
   const [hovered, setHovered] = useState<string | null>(null)
 
   const n = series.length
-  const xs = useMemo(() => series.map((_, i) => (n <= 1 ? 0 : -SPAN / 2 + (i / (n - 1)) * SPAN)), [series, n])
-  const top = useMemo(() => {
-    let m = 0
-    for (const p of series) for (const s of SERIES) m = Math.max(m, p[s.key] ?? 0)
-    return niceMax(m * 1.08)
-  }, [series])
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => f * top)
-  const y = (v: number | null | undefined) => (v == null ? null : (v / top) * MAX_H)
-  const laneZ = (i: number) => -i * LANE_GAP
-  const backZ = laneZ(SERIES.length - 1) - 1.2
-  const hoverIdx = hovered ? Number(hovered) : -1
+  const step = SPAN / Math.max(1, n - 1)
+  const top = useMemo(() => niceTop(1.05 * Math.max(...series.flatMap((p) => LANES.map((l) => p[l.key] ?? 0)))), [series])
 
-  const build = (g: Geometry, tw: number) => {
-    const half = SPAN / 2
-    // Back wall: the ms scale as hairlines, and a short tick for each level
-    // at the start of every lane so each curtain carries its own ruler.
-    for (const v of ticks) {
-      const yy = (v / top) * MAX_H
-      g.line([-half, yy, backZ], [half, yy, backZ], [0.6, 0.85, 0.9, v === 0 ? 0.25 : 0.08])
-      for (let i = 0; i < SERIES.length; i++) {
-        g.line([-half - 0.25, yy, laneZ(i)], [-half + 0.35, yy, laneZ(i)], [0.6, 0.85, 0.9, i === RULER ? 0.6 : 0.3])
+  const backdrop = useMemo(() => {
+    const height = (v: number | null | undefined) => (v == null ? null : (v / top) * TOP)
+    return (g: Geometry, enter: number, update: number) => {
+      // The scale on the back wall, and a ruler at the start of the middle lane.
+      for (let i = 0; i <= 4; i++) {
+        const y = (i / 4) * TOP
+        g.hairline([LEFT, y, BACK], [RIGHT, y, BACK], line(i === 0 ? 0.3 : 0.1), 0.04)
+        g.stroke([[LEFT - 0.3, y, RULER], [LEFT, y, RULER]], line(0.6))
       }
-      g.line([-half - 0.25, yy, laneZ(0)], [-half - 0.25, yy, laneZ(SERIES.length - 1)], [0.6, 0.85, 0.9, 0.05])
-    }
-    for (let i = 0; i < SERIES.length; i++) g.line([-half - 0.25, 0, laneZ(i)], [-half - 0.25, MAX_H, laneZ(i)], [0.6, 0.85, 0.9, i === RULER ? 0.35 : 0.12])
-    // Floor: one line along each lane, and time marks running back.
-    for (let i = 0; i < SERIES.length; i++) g.line([-half, 0, laneZ(i)], [half, 0, laneZ(i)], [0.6, 0.85, 0.9, 0.1])
-    const every = Math.max(1, Math.round(n / 8))
-    for (let i = 0; i < n; i += every) g.line([xs[i], 0, 1.2], [xs[i], 0, backZ], [0.6, 0.85, 0.9, 0.06])
-
-    SERIES.forEach((s, li) => {
-      const c = hex(s.color)
-      const z = laneZ(li)
-      // Grow up from the floor on entrance.
-      const ys = series.map((p) => {
-        const v = y(p[s.key])
-        return v == null ? null : v * tw
-      })
-      const topCol: RGBA = [c[0], c[1], c[2], s.key === 'latency_ms' ? 0.34 : 0.24]
-      const botCol: RGBA = [c[0], c[1], c[2], 0.0]
-      g.curtain(xs, ys, z, topCol, botCol, 0.9)
-      // The reading edge: a bright band along the top of the curtain.
-      g.band(xs, ys.map((v) => (v == null ? null : v + 0.012)), z, 0.07, [c[0], c[1], c[2], 1], 1)
-    })
-
-    // The pointer's moment: a pane of light through all three lanes.
-    if (hoverIdx >= 0 && hoverIdx < n) {
-      const x = xs[hoverIdx]
-      g.quad([x, MAX_H * 1.05, 1.0], [x, MAX_H * 1.05, backZ], [x, 0, backZ], [x, 0, 1.0], [1, 0, 0], [0.18, 0.89, 0.9, 0.1], {
-        glass: true,
-        glow: 1,
-        colB: [0.18, 0.89, 0.9, 0.02],
-      })
-      SERIES.forEach((s, li) => {
-        const v = y(series[hoverIdx][s.key])
-        if (v == null) return
-        const c = hex(s.color)
-        g.column(x, laneZ(li), 0.16, 0.16, 0.16, [c[0], c[1], c[2], 1], [c[0], c[1], c[2], 1], [c[0], c[1], c[2], 1], 1, false, v - 0.08)
+      g.stroke([[LEFT, 0, RULER], [LEFT, TOP, RULER]], line(0.3))
+      LANES.forEach((lane, li) => {
+        const z = laneZ(li)
+        g.hairline([LEFT, 0, z], [RIGHT, 0, z], line(0.16), 0.04)
+        // A new sample pushes the rest one step to the left; at first they rise from the floor.
+        const xs = series.map((_, i) => LEFT + i * step + (1 - update) * step)
+        const ys = series.map((p) => {
+          const h = height(p[lane.key])
+          return h == null ? null : h * enter
+        })
+        const alpha = lane.key === 'latency_ms' ? 0.4 : 0.2
+        g.curtain(xs, ys, z, [...lane.gl, alpha], [...lane.gl, 0])
+        g.trace(xs, ys, z, [...lane.gl, 1], lane.key === 'latency_ms' ? 2.4 : 1.6)
       })
     }
-  }
+  }, [series, step, top])
+
+  const at = hovered === null ? null : (series[Number(hovered)] ?? null)
+  const marker = useMemo(() => {
+    if (!at) return undefined
+    const x = LEFT + series.indexOf(at) * step
+    return (g: Geometry) => {
+      g.stroke([[x, 0, laneZ(0)], [x, 0, BACK], [x, TOP, BACK]], line(0.55))
+      LANES.forEach((lane, li) => {
+        const v = at[lane.key]
+        if (v != null) g.stroke([[x - 0.001, (v / top) * TOP, laneZ(li)], [x + 0.001, (v / top) * TOP, laneZ(li)]], [...lane.gl, 1], { width: 9 })
+      })
+    }
+  }, [at, series, step, top])
+
+  /** The moment under the pointer, read on the middle lane. */
+  const pickAt = useMemo(
+    () =>
+      ({ from, dir }: Ray) => {
+        const x = from[0] + (dir[0] * (RULER - from[2])) / dir[2]
+        return x < LEFT - 1 || x > RIGHT + 1 ? null : String(clamp(Math.round((x - LEFT) / step), 0, n - 1))
+      },
+    [step, n],
+  )
 
   const last = series[n - 1]
-  const labels: SceneLabel[] = []
-  // Scale, on the left edge of the back wall.
-  for (const v of ticks) {
-    labels.push({
-      id: `y${v}`,
-      pos: [-SPAN / 2 - 0.45, (v / top) * MAX_H, laneZ(RULER)],
-      anchor: 'right',
-      node: <span className="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">{fmtMs(v).replace(/\.0+ ms$/, ' ms')}</span>,
-    })
-  }
-  // Time, along the front.
-  const every = Math.max(1, Math.round(n / 7))
-  for (let i = 0; i < n; i += every) {
-    if (i > n - every / 2) break
-    labels.push({
-      id: `t${i}`,
-      pos: [xs[i], 0, 1.3],
-      anchor: 'top',
-      node: <span className="whitespace-nowrap text-[11px] tabular-nums text-muted-foreground">{clock(series[i].t)}</span>,
-    })
-  }
-  // Each lane's name where it starts, on the floor, in its own colour.
-  SERIES.forEach((s, li) => {
-    labels.push({
-      id: `s${s.key}`,
-      pos: [SPAN / 2 + 0.35 + li * 0.8, 0.05, laneZ(li)],
-      anchor: 'left',
-      node: (
-        <span className="whitespace-nowrap text-[12px] font-medium first-letter:uppercase" style={{ color: s.color }}>
-          {t(s.labelKey)}
-        </span>
-      ),
-    })
-  })
-
-  const targets: HoverTarget[] = xs.map((x, i) => ({ id: String(i), pos: [x, MAX_H * 0.35, laneZ(1)] }))
-
-  const hoverCard = (id: string) => {
-    const p = series[Number(id)]
-    if (!p) return null
-    return (
-      <div className="min-w-[200px] rounded-md border border-white/10 bg-popover/95 px-3.5 py-3 text-xs shadow-hard backdrop-blur-md">
-        <div className="mb-2 tabular-nums text-muted-foreground">{clock(p.t)}</div>
-        <dl className="space-y-1">
-          {SERIES.map((s) => (
-            <div key={s.key} className="flex items-center justify-between gap-6">
-              <dt className="flex items-center gap-2 text-muted-foreground first-letter:uppercase">
-                <i className="h-[2px] w-3" style={{ background: s.color }} />
-                {t(s.labelKey)}
-              </dt>
-              <dd className="tabular-nums text-foreground">{fmtMs(p[s.key])}</dd>
-            </div>
-          ))}
-          <div className="flex items-center justify-between gap-6 border-t border-white/10 pt-1.5">
-            <dt className="text-muted-foreground first-letter:uppercase">{t('liveAnsweringShort')}</dt>
-            <dd className="tabular-nums text-foreground">
-              {p.online}
-              {p.total != null ? ` / ${p.total}` : ''}
-            </dd>
-          </div>
-        </dl>
-      </div>
-    )
-  }
-
-  const camera: Camera = {
-    // A long lens: little perspective, so the three lanes share one scale
-    // closely enough to read against the wall.
-    target: [-0.6, 2.4, backZ / 2],
-    yaw: 0,
-    pitch: 0.34,
-    distance: 60,
-    fov: (16 * Math.PI) / 180,
-  }
+  const labels = useMemo<SceneLabel[]>(() => {
+    const ticks = 7
+    return [
+      ...[1, 2, 3, 4].map((i) => ({
+        id: `y${i}`,
+        at: [LEFT - 0.3, (i / 4) * TOP, RULER] as Vec3,
+        sides: ['left'] as const,
+        node: <span className="text-[0.6875rem] tabular-nums text-muted-foreground">{`${fmtNum((i / 4) * top, top % 4 === 0 ? 0 : top < 10 ? 2 : 1)} ms`}</span>,
+      })),
+      ...Array.from({ length: ticks }, (_, i) => Math.round((i / (ticks - 1)) * (n - 1))).map((i) => ({
+        id: `t${i}`,
+        at: [LEFT + i * step, 0, 0] as Vec3,
+        sides: ['down'] as const,
+        node: <span className="text-[0.6875rem] tabular-nums text-muted-foreground">{fmtTime(series[i].t, true)}</span>,
+      })),
+      ...LANES.map((lane, li) => ({
+        id: lane.key,
+        at: [RIGHT, ((last[lane.key] ?? 0) / top) * TOP, laneZ(li)] as Vec3,
+        sides: ['right'] as const,
+        node: (
+          <span className="flex flex-col text-xs leading-tight" style={{ color: lane.css }}>
+            {t(lane.labelKey)}
+            <span className="tabular-nums text-foreground">{fmtMs(last[lane.key])}</span>
+          </span>
+        ),
+      })),
+    ]
+  }, [series, step, top, n, last, t])
 
   return (
     <Scene3D
-      className="bleed h-[clamp(340px,48vh,540px)]"
-      version={`${n}:${last?.t ?? ''}:${top}:${hovered ?? ''}`}
-      build={build}
-      camera={camera}
-      fitWidth={SPAN + 10}
+      title={t('liveAria', fmtMs(last.latency_ms), fmtMs(last.gateway_ms), fmtMs(last.wan_ms), fmtDuration(n * intervalS))}
+      backdrop={backdrop}
+      marker={marker}
       labels={labels}
-      hoverTargets={targets}
+      view={VIEW}
+      inset={INSET}
+      reflect={0.12}
+      pickAt={pickAt}
       hovered={hovered}
       onHover={setHovered}
-      hoverCard={hoverCard}
-      fog={[70, 110]}
-      reflect={0.1}
-      orbit={{ yaw: 0.45, pitch: 0.22 }}
-      ariaLabel={t('liveAria', fmtMs(last?.latency_ms), fmtMs(last?.gateway_ms), fmtMs(last?.wan_ms), n * intervalS)}
-      fallback={fallback}
+      card={() =>
+        at && (
+          <SceneCard
+            title={fmtTime(at.t, true)}
+            rows={[
+              ...LANES.map((lane) => [<span style={{ color: lane.css }}>{t(lane.labelKey)}</span>, fmtMs(at[lane.key])] as [ReactNode, string]),
+              [t('liveAnsweringShort'), at.total != null ? `${at.online} / ${at.total}` : at.online],
+            ]}
+          />
+        )
+      }
+      flat={flat}
     />
   )
 }

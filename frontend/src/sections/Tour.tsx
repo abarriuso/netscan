@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Play, Trophy, X } from 'lucide-react'
-import { endTour } from '@/lib/tour'
+import { X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { useI18n, type TextKey } from '@/i18n/context'
+import { endTour } from '@/lib/tour'
 
 interface Step {
   id: string
@@ -35,7 +36,7 @@ const STEPS: Step[] = [
 
 const PAD = 6 // spotlight margin around the target, px
 const GAP = 14 // space between spotlight and dialogue, px
-const CARD_W = 400
+const CARD_W = 420
 
 interface Box {
   top: number
@@ -90,9 +91,8 @@ function useTargetBox(selector: string | undefined): Box | null {
   return selector && state?.selector === selector ? state.box : null
 }
 
-/** First-run walkthrough, video-game tutorial style: the rest of the screen
- *  dims, the element being explained is spotlighted, and a dialogue box
- *  types out what it does. Arrow keys / Enter advance, Esc skips. */
+/** The walkthrough of a first visit: the screen dims except for what is being
+ *  explained. Arrow keys and Enter move through it, Esc leaves. */
 export default function Tour({
   onNavigate,
   onStartScan,
@@ -159,105 +159,63 @@ export default function Tour({
     cardStyle = { top: '50%', left: '50%', width: Math.min(460, vw - 32), transform: 'translate(-50%, -50%)' }
   }
 
-
   return (
-    <div className="fixed inset-0 z-[45]" role="dialog" aria-modal="true" aria-labelledby="tour-title">
-      {/* Distinct keys: the spotlight must mount at its target, not morph
-          out of the full-screen backdrop (it would sweep in from the corner). */}
+    <div className="fixed inset-0 z-[45]" role="dialog" aria-modal="true" aria-labelledby="tour-title" onClick={next}>
+      {/* Distinct keys: the spotlight must mount at its target, not morph out of
+          the full-screen backdrop (it would sweep in from the corner). */}
       {box ? (
         <div
           key="spotlight"
           aria-hidden
-          className="pointer-events-none absolute rounded-lg border border-primary/70 transition-all duration-300 ease-out motion-reduce:transition-none"
-          style={{
-            top: box.top,
-            left: box.left,
-            width: box.width,
-            height: box.height,
-            boxShadow: '0 0 0 9999px rgba(4, 5, 7, 0.72), 0 0 32px rgba(45, 226, 230, 0.18)',
-          }}
+          className="pointer-events-none absolute rounded-lg shadow-[0_0_0_200vmax_rgb(var(--background)/0.8)] ring-1 ring-primary transition-all duration-500 ease-out"
+          style={{ top: box.top, left: box.left, width: box.width, height: box.height }}
         />
       ) : (
-        <div key="backdrop" aria-hidden className="absolute inset-0 bg-[rgba(4,6,9,0.78)]" />
+        <div key="backdrop" aria-hidden className="absolute inset-0 bg-background/85" />
       )}
 
       <div
         ref={cardRef}
         tabIndex={-1}
         style={cardStyle}
-        onClick={next}
-        className="absolute cursor-pointer rounded-xl border border-white/10 bg-[rgb(12_14_18/0.96)] p-5 shadow-[0_24px_64px_rgba(0,0,0,0.6)] outline-none backdrop-blur-xl"
+        onClick={(e) => e.stopPropagation()}
+        className="absolute rounded-lg bg-popover p-6 shadow-float outline-none ring-1 ring-white/10"
       >
-        {/* header: step counter + segmented progress */}
-        <div className="mb-3 flex items-center justify-between gap-3 text-xs tabular-nums text-muted-foreground">
-          <span className="inline-block first-letter:uppercase">
-            {t('tourLabel')} · {t('tourMission', index + 1, STEPS.length)}
-          </span>
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              skip()
-            }}
-            aria-label={t('tourSkip')}
-            title={`${t('tourSkip')} (Esc)`}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" />
+        <div className="flex items-center justify-between text-xs tabular-nums text-muted-foreground">
+          {t('tourStep', index + 1, STEPS.length)}
+          <button onClick={skip} aria-label={t('tourSkip')} title={`${t('tourSkip')} (Esc)`} className="icon-button -my-2 -mr-2">
+            <X />
           </button>
         </div>
-        <div className="mb-5 flex gap-1" aria-hidden>
-          {STEPS.map((s, i) => (
-            <span key={s.id} className={`h-[2px] flex-1 rounded-full ${i < index ? 'bg-primary/40' : i === index ? 'bg-primary' : 'bg-white/[0.08]'}`} />
-          ))}
+        <div className="mt-3 h-[2px] bg-white/10" aria-hidden>
+          <div className="h-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${((index + 1) / STEPS.length) * 100}%` }} />
         </div>
 
-        <h2 id="tour-title" className="flex items-center gap-2 text-xl font-medium tracking-tight text-foreground">
-          {last && <Trophy className="h-4 w-4 text-[color:var(--accent-cyan)]" />}
+        <h2 id="tour-title" className="mt-6 text-heading">
           {t(step.title)}
         </h2>
-        <p className="mt-2 min-h-[4.5em] whitespace-pre-line text-sm leading-relaxed text-foreground/80">
-          {t(step.body)}
-        </p>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t(step.body)}</p>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] text-muted-foreground">{t('tourKeys')}</span>
-          <div className="flex items-center gap-2">
-            {index > 0 && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  back()
-                }}
-                className="press flex items-center gap-1 rounded-md border border-border px-3 py-1.5 text-[13px] text-muted-foreground hover:text-foreground"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" />
-                <span className="inline-block first-letter:uppercase">{t('tourBack')}</span>
-              </button>
-            )}
-            {last && onStartScan && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  endTour('done')
-                  onStartScan()
-                }}
-                className="press flex items-center gap-1 rounded-md border border-primary/60 px-3 py-1.5 text-[13px] text-primary hover:bg-primary/10"
-              >
-                <Play className="h-3.5 w-3.5" />
-                <span className="inline-block first-letter:uppercase">{t('tourStartScan')}</span>
-              </button>
-            )}
-            <button
-              onClick={(e) => {
-                e.stopPropagation()
-                next()
+        <div className="mt-7 flex flex-wrap items-center justify-end gap-2">
+          <span className="mr-auto text-xs text-muted-foreground max-sm:hidden">{t('tourKeys')}</span>
+          {index > 0 && (
+            <Button look="quiet" onClick={back}>
+              {t('tourBack')}
+            </Button>
+          )}
+          {last && onStartScan && (
+            <Button
+              onClick={() => {
+                endTour('done')
+                onStartScan()
               }}
-              className="press flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-[13px] font-medium text-primary-foreground"
             >
-              <span className="inline-block first-letter:uppercase">{last ? t('tourFinish') : t('tourNext')}</span>
-              {!last && <ChevronRight className="h-3.5 w-3.5" />}
-            </button>
-          </div>
+              {t('tourStartScan')}
+            </Button>
+          )}
+          <Button look="primary" onClick={next}>
+            {t(last ? 'tourFinish' : 'tourNext')}
+          </Button>
         </div>
       </div>
     </div>

@@ -18,7 +18,7 @@ integrations you configure from the web itself for **Proxmox VE**,
 
 ![NetScan dashboard: header, tabs and the Overview tab](docs/screenshots/dashboard.png)
 
-<sub>Screenshots come from a demo instance with a fictional homelab (31 devices on 192.168.10.0/24, 27 days of history): the data is invented, but every panel and number in them is computed by NetScan's own code.</sub>
+<sub>Screenshots come from a demo instance with a fictional homelab (31 devices on 192.168.10.0/24, 27 days of history): the data is invented and the dashboard is the real one.</sub>
 
 > [!WARNING]
 > **Work in progress.** NetScan is under active development: the API, the

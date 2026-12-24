@@ -2,9 +2,8 @@ import { useId } from 'react'
 
 /** The NetScan mark: an "N" drawn as a network path — four hosts (nodes)
  *  joined by links, cyan on the left, magenta on the right. Same geometry as
- *  the favicon in index.html (keep the two in sync). With `animated`, a ping
- *  ring pulses out of the top-right host. */
-export default function Logo({ size = 40, animated = false }: { size?: number; animated?: boolean }) {
+ *  the favicon in index.html (keep the two in sync). */
+export default function Logo({ size = 40 }: { size?: number }) {
   // Unique gradient id per instance: two logos on a page must not share defs.
   const grad = `ns-logo-${useId().replace(/:/g, '')}`
   return (
@@ -24,7 +23,6 @@ export default function Logo({ size = 40, animated = false }: { size?: number; a
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      {animated && <circle className="logo-ping" cx="22.5" cy="9.5" r="2.5" fill="none" stroke="#ff2fb9" strokeWidth="1.2" />}
       <circle cx="9.5" cy="22.5" r="2.5" fill="#2de2e6" />
       <circle cx="9.5" cy="9.5" r="2.5" fill="#2de2e6" />
       <circle cx="22.5" cy="22.5" r="2.5" fill="#ff2fb9" />

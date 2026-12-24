@@ -244,7 +244,6 @@ export function subscribeBack(l: () => void): () => void {
 
 export const backLines = () => lines
 export const streamState = () => state
-export const lastBackSeq = () => lastSeq
 
 export function clearBack() {
   lines = []

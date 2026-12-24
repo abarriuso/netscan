@@ -8,7 +8,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
       </Routes>
-      <Toaster theme="dark" position="top-right" closeButton />
+      <Toaster position="top-right" closeButton />
     </>
   )
 }

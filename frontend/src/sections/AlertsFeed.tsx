@@ -1,118 +1,104 @@
 import { useState } from 'react'
-import { AlertTriangle, Check, CheckCheck, DoorOpen, ShieldAlert, ShieldQuestion, Sparkle, TrendingDown, TrendingUp } from 'lucide-react'
+import { ArrowDown, ArrowLeftRight, ArrowUp, Check, DoorOpen, Plus, ShieldAlert, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import Section from '@/components/Section'
+import Segmented from '@/components/Segmented'
 import { Button } from '@/components/ui/button'
-import { GlassPanel } from '@/components/metrics'
 import { usePoll } from '@/hooks/useNetscan'
+import { useI18n } from '@/i18n/context'
 import { api } from '@/lib/api'
 import { openDeviceDetail } from '@/lib/deviceDetail'
-import { fmtAgo } from '@/lib/format'
+import { fmtAgo, fmtDateTime } from '@/lib/format'
+import type { AlertRecord } from '@/types'
 import PanelError from './PanelError'
-import { useI18n } from '@/i18n/context'
 
-const KIND_STYLE: Record<string, { icon: typeof Sparkle; iconClass: string }> = {
-  new_device: { icon: Sparkle, iconClass: 'bg-white/[0.07] text-foreground' },
-  mac_changed: { icon: ShieldQuestion, iconClass: 'bg-warn/[0.14] text-warn' },
-  device_down: { icon: TrendingDown, iconClass: 'bg-destructive/[0.16] text-destructive' },
-  device_back: { icon: TrendingUp, iconClass: 'bg-white/[0.07] text-foreground' },
-  ports_changed: { icon: DoorOpen, iconClass: 'bg-warn/[0.16] text-warn' },
-  ip_conflict: { icon: AlertTriangle, iconClass: 'bg-destructive/[0.16] text-destructive' },
-  gateway_mac_changed: { icon: ShieldAlert, iconClass: 'bg-destructive/[0.16] text-destructive' },
+const LOOK: Record<AlertRecord['kind'], { Icon: LucideIcon; tone: string }> = {
+  new_device: { Icon: Plus, tone: 'text-foreground' },
+  mac_changed: { Icon: ArrowLeftRight, tone: 'text-warn' },
+  device_down: { Icon: ArrowDown, tone: 'text-destructive' },
+  device_back: { Icon: ArrowUp, tone: 'text-foreground' },
+  ports_changed: { Icon: DoorOpen, tone: 'text-warn' },
+  ip_conflict: { Icon: TriangleAlert, tone: 'text-destructive' },
+  gateway_mac_changed: { Icon: ShieldAlert, tone: 'text-destructive' },
 }
 
-export default function AlertsFeed({ refreshKey }: { refreshKey: number }) {
-  const { t, locale } = useI18n()
-  const [unreadOnly, setUnreadOnly] = useState(false)
-  const { data: alerts, error, refresh } = usePoll(() => api.alerts(unreadOnly), 15000, refreshKey + (unreadOnly ? 0.5 : 0))
+const SHOWN = 50
+const all = () => api.alerts(false)
+const unreadOnly = () => api.alerts(true)
 
-  const ack = async (id: number) => {
-    await api.ackAlert(id)
-    refresh()
-  }
-  const ackAll = async () => {
+/** What has changed in the network, the newest first. */
+export default function AlertsFeed({ refreshKey }: { refreshKey: number }) {
+  const [filter, setFilter] = useState<'all' | 'unread'>('all')
+  // Each filter is another list on the server, so another feed.
+  return <Feed key={filter} filter={filter} onFilter={setFilter} refreshKey={refreshKey} />
+}
+
+function Feed({ filter, onFilter, refreshKey }: { filter: 'all' | 'unread'; onFilter: (f: 'all' | 'unread') => void; refreshKey: number }) {
+  const { t } = useI18n()
+  const { data, error, refresh } = usePoll(filter === 'all' ? all : unreadOnly, 15_000, refreshKey)
+  const alerts = data ?? []
+
+  const acknowledge = async (request: () => Promise<unknown>) => {
     try {
-      const r = await api.ackAllAlerts()
-      toast.success(t('ackAllDone', r.acknowledged))
+      await request()
       refresh()
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(t('ackFailed'), { description: (e as Error).message })
     }
   }
 
-  const list = alerts ?? []
-  const unread = list.filter((a) => !a.acknowledged).length
-
   return (
-    <GlassPanel
+    <Section
       title={t('alertsTitle')}
-      right={
-        <div className="flex items-center gap-3 text-xs">
-          <span className="text-muted-foreground">{t('alertsRecent', list.length)}</span>
-          <button
-            onClick={() => setUnreadOnly((v) => !v)}
-            aria-pressed={unreadOnly}
-            className={`rounded-full px-2.5 py-1 transition-colors first-letter:uppercase ${unreadOnly ? 'bg-white/[0.1] text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
-          >
-            {t('unreadOnly')}
-          </button>
-          {unread > 0 && (
-            <button
-              onClick={ackAll}
-              title={t('ackAll')}
-              className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-muted-foreground transition-colors first-letter:uppercase hover:text-foreground"
-            >
-              <CheckCheck className="h-3 w-3" /> {t('ackAll')}
-            </button>
+      hint={t('alertsHint')}
+      actions={
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-3 xl:flex-col xl:items-start">
+          <Segmented
+            label={t('alertsTitle')}
+            value={filter}
+            onChange={onFilter}
+            options={[
+              { value: 'all', label: t('alertsAll') },
+              { value: 'unread', label: t('alertsUnread') },
+            ]}
+          />
+          {alerts.some((a) => !a.acknowledged) && (
+            <Button onClick={() => acknowledge(async () => toast.success(t('ackAllDone', (await api.ackAllAlerts()).acknowledged)))}>
+              <Check /> {t('ackAll')}
+            </Button>
           )}
         </div>
       }
+      aside={alerts.length > 0 && <p className="text-xs text-muted-foreground">{t('alertsShown', Math.min(alerts.length, SHOWN), alerts.length)}</p>}
     >
       <PanelError error={error} onRetry={refresh} />
-      {list.length === 0 && <p className="text-sm text-muted-foreground">{t('allQuietHere')}</p>}
-      <div className="max-h-[460px] divide-y divide-white/[0.06] overflow-y-auto pr-1">
-        {list.slice(0, 50).map((alert) => {
-          const style = KIND_STYLE[alert.kind] ?? KIND_STYLE.new_device
-          const Icon = style.icon
+      {data && alerts.length === 0 && <p className="text-sm text-muted-foreground">{t('allQuietHere')}</p>}
+      <ul className="max-h-[36rem] overflow-y-auto">
+        {alerts.slice(0, SHOWN).map((a) => {
+          const { Icon, tone } = LOOK[a.kind] ?? LOOK.new_device
           return (
-            <div key={alert.id} className={`flex items-start gap-3 py-3 ${alert.acknowledged ? 'opacity-60' : ''}`}>
-              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${style.iconClass}`}>
-                <Icon className="h-3.5 w-3.5" />
-              </div>
-              <button
-                type="button"
-                className="min-w-0 flex-1 text-left"
-                onClick={() => alert.device_mac && openDeviceDetail(alert.device_mac)}
-                title={alert.detail}
-              >
-                <p className="flex items-center gap-2 text-[13px] font-medium">
-                  {t('alertKind', alert.kind)}
-                  {alert.device_ip ? ` · ${alert.device_ip}` : ''}
-                  {!alert.acknowledged && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-warn" title={t('unread')} aria-label={t('unread')}>
-                    </span>
-                  )}
-                </p>
-                {/* The server's own detail (old IP, ports opened, MACs...)
-                    is the evidence — shown, not hidden behind a hover. */}
-                <p className="mt-0.5 truncate tabular-nums text-[11px] text-muted-foreground">{alert.detail}</p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">{new Date(alert.created_at).toLocaleString(locale)}</p>
+            <li key={a.id} className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto_2rem] items-center gap-x-4 border-t border-white/[0.06] py-3 text-[0.8125rem] first:border-t-0">
+              <Icon className={`h-4 w-4 ${a.acknowledged ? 'text-muted-foreground' : tone}`} aria-hidden />
+              <button onClick={() => a.device_mac && openDeviceDetail(a.device_mac)} className={`group text-left ${a.acknowledged ? 'text-muted-foreground' : ''}`}>
+                <span className="flex items-center gap-2 font-medium group-hover:text-primary">
+                  {t('alertKind', a.kind)}
+                  {!a.acknowledged && <i className="h-1.5 w-1.5 rounded-full bg-warn" title={t('unread')} />}
+                </span>
+                <span className="block break-words text-xs tabular-nums text-muted-foreground">{t('backendText', a.detail)}</span>
               </button>
-              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{fmtAgo(alert.created_at)}</span>
-              {!alert.acknowledged && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 w-7 shrink-0 p-0 text-muted-foreground hover:text-foreground"
-                  onClick={() => ack(alert.id)}
-                  aria-label={t('markRead')}
-                >
-                  <Check className="h-3.5 w-3.5" />
-                </Button>
+              <time dateTime={a.created_at} className="text-right text-xs tabular-nums text-muted-foreground">
+                {t('ago', fmtAgo(a.created_at))}
+                <span className="block">{fmtDateTime(a.created_at)}</span>
+              </time>
+              {!a.acknowledged && (
+                <button onClick={() => acknowledge(() => api.ackAlert(a.id))} title={t('markRead')} aria-label={t('markRead')} className="icon-button">
+                  <Check />
+                </button>
               )}
-            </div>
+            </li>
           )
         })}
-      </div>
-    </GlassPanel>
+      </ul>
+    </Section>
   )
 }
