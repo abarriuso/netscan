@@ -75,6 +75,22 @@ export default function RiskTowers({ devices }: { devices: SecurityDevice[] }) {
     [row, levels, half, t],
   )
 
+  // By the right end of each line, where the towers are the lowest.
+  const narrowLabels = useMemo<SceneLabel[]>(
+    () =>
+      levels.map(({ from, level }) => ({
+        id: level,
+        at: [half * 0.6, from * POINT, -0.5],
+        sides: ['down'],
+        node: (
+          <span className={`text-xs ${LEVEL_TEXT[level]}`}>
+            {t('riskLevel', level)} <span className="tabular-nums text-muted-foreground">{t('riskFrom', from)}</span>
+          </span>
+        ),
+      })),
+    [levels, half, t],
+  )
+
   const card = (mac: string) => {
     const d = devices.find((x) => x.mac === mac)
     if (!d) return null
@@ -96,6 +112,7 @@ export default function RiskTowers({ devices }: { devices: SecurityDevice[] }) {
       blocks={blocks}
       backdrop={backdrop}
       labels={labels}
+      narrowLabels={narrowLabels}
       view={view}
       inset={INSET}
       hovered={hovered}
