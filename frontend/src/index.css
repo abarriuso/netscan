@@ -51,6 +51,12 @@
     --bar: 3.5rem;
     --dock: 2.25rem;
   }
+  /* Below xl the tabs take a second row, and the bar a border more. */
+  @media (max-width: 1279.98px) {
+    :root {
+      --bar: calc(5.5rem + 1px);
+    }
+  }
 
   * {
     @apply border-border;
@@ -228,6 +234,12 @@
   .icon-button svg {
     width: 1rem;
     height: 1rem;
+  }
+  @media (pointer: coarse) {
+    .icon-button {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
   }
 
   .press {
