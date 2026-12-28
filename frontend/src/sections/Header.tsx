@@ -40,10 +40,10 @@ export default function Header({
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/[0.06] bg-background/80 backdrop-blur-xl">
-      <div className="flex flex-wrap items-center gap-x-5 px-gutter xl:h-bar xl:flex-nowrap xl:gap-x-8">
+      <div className="flex flex-wrap items-center gap-x-1 px-gutter sm:gap-x-5 xl:h-bar xl:flex-nowrap xl:gap-x-8">
         <div className="flex h-12 items-center gap-3 xl:h-auto">
           <Logo size={24} />
-          <span className="text-[0.9375rem] font-semibold tracking-tight">NetScan</span>
+          <span className="text-[0.9375rem] font-semibold tracking-tight max-sm:sr-only">NetScan</span>
         </div>
 
         <TabsList
@@ -65,7 +65,7 @@ export default function Header({
           ))}
         </TabsList>
 
-        <div className="ml-auto flex items-center gap-1">
+        <div className="ml-auto flex items-center sm:gap-1">
           <Connection />
           <button onClick={() => setLang(lang === 'en' ? 'es' : 'en')} title={t('switchToLabel')} aria-label={t('switchToLabel')} className="icon-button text-xs font-medium">
             {t('switchTo')}
@@ -73,7 +73,7 @@ export default function Header({
           <button onClick={startTour} title={t('tourReplay')} aria-label={t('tourReplay')} className="icon-button">
             <CircleHelp />
           </button>
-          <button onClick={requestTokenDialog} title={t('apiToken')} aria-label={t('apiToken')} className="icon-button mr-2">
+          <button onClick={requestTokenDialog} title={t('apiToken')} aria-label={t('apiToken')} className="icon-button sm:mr-2">
             <KeyRound />
           </button>
           <ScanMenu scanning={scan.scanning} onScan={scan.startScan} />
@@ -94,7 +94,7 @@ function Connection() {
   return (
     <span title={error ? t('apiDown') : t(`stream_${stream}`)} className="mr-2 flex items-center gap-2.5 text-xs">
       <i className={`h-1.5 w-1.5 rounded-full bg-current ${look} ${state === 'live' ? 'pulse-dot' : ''}`} />
-      <span className={state === 'live' ? 'max-sm:sr-only' : look}>{t(`link_${state}`)}</span>
+      <span className={`max-sm:sr-only ${state === 'live' ? '' : look}`}>{t(`link_${state}`)}</span>
     </span>
   )
 }

@@ -45,6 +45,33 @@ describe('first-run tour', () => {
     expect(localStorage.getItem(TOUR_KEY)).toBe('skipped')
   })
 
+  it('brings a target out of view into it, and the page back afterwards', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const target = (tour: string, top: number) => {
+      const el = document.body.appendChild(document.createElement('div'))
+      el.dataset.tour = tour
+      el.getBoundingClientRect = () => new DOMRect(0, top, 100, 20)
+      el.getClientRects = () => [el.getBoundingClientRect()] as unknown as DOMRectList
+      el.scrollIntoView = vi.fn()
+      return el
+    }
+    const scan = target('scan', 10)
+    const mode = target('mode', 5000)
+    render(<Tour onNavigate={() => {}} />)
+    next() // scan
+    await vi.waitFor(() => expect(document.querySelector('.ring-primary')).toBeInTheDocument())
+    next() // mode
+    await vi.waitFor(() => expect(mode.scrollIntoView).toHaveBeenCalled())
+    expect(scan.scrollIntoView).not.toHaveBeenCalled()
+
+    scrollTo.mockClear()
+    next() // tabs
+    expect(scrollTo).toHaveBeenCalledWith(0, 0)
+    scan.remove()
+    mode.remove()
+    scrollTo.mockRestore()
+  })
+
   it('ends with the scan call to action and marks the tour done', () => {
     const onStartScan = vi.fn()
     render(<Tour onNavigate={() => {}} onStartScan={onStartScan} />)

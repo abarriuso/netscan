@@ -1,4 +1,6 @@
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import Empty from '@/components/Empty'
+import Legend from '@/components/Legend'
 import Stage from '@/components/Stage'
 import { usePoll } from '@/hooks/useNetscan'
 import { useI18n } from '@/i18n/context'
@@ -67,7 +69,7 @@ export default function Live() {
         }
       >
         {series.length < 2 ? (
-          <p className="grid min-h-[20rem] place-items-center text-sm text-muted-foreground">{t('starting')}</p>
+          <Empty>{!error && t('starting')}</Empty>
         ) : (
           <LatencyField series={series} intervalS={snap?.interval_s ?? 5} flat={<LatencyChart series={series} />} />
         )}
@@ -82,21 +84,30 @@ function LatencyChart({ series }: { series: LivePoint[] }) {
   const { t } = useI18n()
   const shared = { type: 'monotone', dot: false, isAnimationActive: false, connectNulls: true } as const
   return (
-    <ResponsiveContainer width="100%" height={220}>
-      <ComposedChart data={series} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
-        <CartesianGrid stroke={CHART.grid} vertical={false} />
-        <XAxis dataKey="t" tickFormatter={(v: string) => fmtTime(v)} tick={CHART.tick} tickLine={false} axisLine={false} minTickGap={48} />
-        <YAxis width={44} tick={CHART.tick} tickFormatter={(v: number) => `${fmtNum(v)} ms`} tickLine={false} axisLine={false} domain={[0, 'auto']} />
-        <Tooltip
-          contentStyle={CHART.tooltip}
-          labelStyle={CHART.tooltipLabel}
-          labelFormatter={(v) => fmtTime(String(v), true)}
-          formatter={(v: number, name: string) => [fmtMs(v), name]}
-        />
-        <Area {...shared} dataKey="latency_ms" name={t('liveLanAvg')} stroke={CYAN} strokeWidth={2} fill={CYAN} fillOpacity={0.12} />
-        <Line {...shared} dataKey="gateway_ms" name={t('liveGateway')} stroke={WHITE} strokeWidth={1.5} />
-        <Line {...shared} dataKey="wan_ms" name={t('liveWan')} stroke={GREY} strokeWidth={1.5} />
-      </ComposedChart>
-    </ResponsiveContainer>
+    <div>
+      <ResponsiveContainer width="100%" height={220}>
+        <ComposedChart data={series} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
+          <CartesianGrid stroke={CHART.grid} vertical={false} />
+          <XAxis dataKey="t" tickFormatter={(v: string) => fmtTime(v)} tick={CHART.tick} tickLine={false} axisLine={false} minTickGap={48} />
+          <YAxis width={44} tick={CHART.tick} tickFormatter={(v: number) => `${fmtNum(v)} ms`} tickLine={false} axisLine={false} domain={[0, 'auto']} />
+          <Tooltip
+            contentStyle={CHART.tooltip}
+            labelStyle={CHART.tooltipLabel}
+            labelFormatter={(v) => fmtTime(String(v), true)}
+            formatter={(v: number, name: string) => [fmtMs(v), name]}
+          />
+          <Area {...shared} dataKey="latency_ms" name={t('liveLanAvg')} stroke={CYAN} strokeWidth={2} fill={CYAN} fillOpacity={0.12} />
+          <Line {...shared} dataKey="gateway_ms" name={t('liveGateway')} stroke={WHITE} strokeWidth={1.5} />
+          <Line {...shared} dataKey="wan_ms" name={t('liveWan')} stroke={GREY} strokeWidth={1.5} />
+        </ComposedChart>
+      </ResponsiveContainer>
+      <Legend
+        items={[
+          { color: CYAN, label: t('liveLanAvg') },
+          { color: WHITE, label: t('liveGateway') },
+          { color: GREY, label: t('liveWan') },
+        ]}
+      />
+    </div>
   )
 }

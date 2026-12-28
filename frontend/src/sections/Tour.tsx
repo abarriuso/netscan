@@ -60,6 +60,7 @@ function useTargetBox(selector: string | undefined): Box | null {
   const [state, setState] = useState<{ selector: string; box: Box | null } | null>(null)
   useLayoutEffect(() => {
     if (!selector) return
+    const startY = window.scrollY
     let scrolled = false
     const measure = () => {
       const el = document.querySelector(selector)
@@ -70,7 +71,8 @@ function useTargetBox(selector: string | undefined): Box | null {
       if (el && visible) {
         if (!scrolled) {
           scrolled = true
-          el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' })
+          const { top, bottom } = el.getBoundingClientRect()
+          if (top < 0 || bottom > window.innerHeight) el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' })
         }
         const r = el.getBoundingClientRect()
         next = { top: r.top - PAD, left: r.left - PAD, width: r.width + PAD * 2, height: r.height + PAD * 2 }
@@ -86,6 +88,7 @@ function useTargetBox(selector: string | undefined): Box | null {
       clearInterval(id)
       window.removeEventListener('resize', measure)
       window.removeEventListener('scroll', measure, true)
+      window.scrollTo(0, startY)
     }
   }, [selector])
   return selector && state?.selector === selector ? state.box : null

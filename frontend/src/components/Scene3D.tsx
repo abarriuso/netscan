@@ -16,6 +16,8 @@ export interface SceneControls {
 interface Props extends Partial<Omit<SceneSpec, 'labels' | 'view'>> {
   /** Text pinned to the scene. Like `blocks`, `view` and `inset`: memoise it. */
   labels?: readonly SceneLabel[]
+  /** The few that also fit on narrow screens, which show none of `labels`. */
+  narrowLabels?: readonly SceneLabel[]
   view: SceneSpec['view']
   hovered: string | null
   onHover: (id: string | null) => void
@@ -46,6 +48,7 @@ export default function Scene3D({
   backdrop,
   marker,
   labels = NO_LABELS,
+  narrowLabels = NO_LABELS,
   view,
   inset = NO_INSET,
   reflect = 0.2,
@@ -65,7 +68,7 @@ export default function Scene3D({
   const scene = useRef<Scene | null>(null)
   const [supported, setSupported] = useState(webgl2Available)
   const roomy = useMediaQuery('(min-width: 1024px)')
-  const shownLabels = roomy ? labels : NO_LABELS
+  const shownLabels = roomy ? labels : narrowLabels
   const shownInset = roomy ? inset : NO_INSET
 
   const events = useRef({ onHover, onPick })
