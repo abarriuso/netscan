@@ -28,6 +28,20 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - **Capturas nuevas**, generadas con `node docs/screenshots/_capture.mjs` sobre
   una red ficticia (`_demo_server.mjs`).
 
+### Corregido — fallos visuales
+- **`netscan scan` cabe en 80 columnas**: IP sobre MAC y nombre sobre
+  fabricante; antes se cortaban la IP y la MAC, y desaparecía la columna de servicios.
+- **Gráficas legibles en móvil y tableta**: la de En vivo dice qué es cada línea
+  y las torres de Seguridad, desde qué puntuación empieza cada nivel.
+- **Cabecera de altura fija en móvil**: dos filas siempre, también al escanear o sin
+  conexión, y los avisos ya no tapan las pestañas.
+- **Tutorial**: tras enseñar el pie de página, vuelve a donde estaba.
+- **En vivo** ya no dice "Arrancando el monitor" si la API no responde.
+- **Botones de icono de 44 px** en pantallas táctiles; el de descargar la terminal
+  ya no se corta a 320 px.
+- **Alineación**: cabeceras de tabla sobre sus cifras, barras de los equipos
+  desconectados, puntuación de riesgo en móvil y pestañas de la ficha.
+
 ### Cambiado — identidad visual y documentación
 - **Logo y favicon nuevos**: una "N" dibujada como ruta de red (cuatro hosts
   unidos por enlaces, cian → magenta); en la cabecera, un anillo de ping late
