@@ -114,27 +114,26 @@ def _display(result: ScanResult) -> None:
     console.print(Panel(header, title="[bold]NetScan — Results[/bold]", border_style="blue"))
 
     table = Table(show_header=True, header_style="bold cyan", border_style="dim", expand=True)
+    # IP over MAC and hostname over vendor, so that everything fits in 80 columns.
+    table.add_column("IP / MAC", no_wrap=True)
     for col, style in (
-        ("IP", "bold white"),
-        ("MAC", "dim"),
-        ("Hostname", "green"),
-        ("Vendor", "yellow"),
+        ("Device", ""),
         ("Latency", ""),
         ("OS", "magenta"),
         ("Ports", "red"),
         ("Services", "blue"),
     ):
-        table.add_column(col, style=style, min_width=8)
+        table.add_column(col, style=style, min_width=8, overflow="fold")
 
     for dev in result.devices:
         ports = ", ".join(f"{p.port}({p.service})" for p in dev.open_ports) or "[dim]-[/dim]"
         services = ", ".join(dev.mdns_services) or "[dim]-[/dim]"
         latency = f"{dev.latency_ms}ms" if dev.latency_ms is not None else "[dim]-[/dim]"
         table.add_row(
-            dev.ip,
-            dev.mac,
-            dev.hostname or dev.mdns_name or "[dim]-[/dim]",
-            dev.vendor or "[dim]-[/dim]",
+            Text.assemble((dev.ip, "bold white"), "\n", (dev.mac, "dim")),
+            Text.assemble(
+                (dev.hostname or dev.mdns_name or "-", "green"), "\n", (dev.vendor or "-", "yellow")
+            ),
             latency,
             dev.os_guess or "[dim]-[/dim]",
             ports,
