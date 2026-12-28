@@ -162,7 +162,7 @@ function Distances({ stations, naming }: { stations: Station[]; naming: Naming }
                 <li key={node.id} className="border-t border-white/[0.06]">
                   <button
                     onClick={() => node.mac && openDeviceDetail(node.mac)}
-                    className="grid w-full grid-cols-[minmax(0,1.2fr)_1fr_minmax(4.5rem,auto)] items-center gap-4 py-2.5 text-left text-[0.8125rem] hover:bg-white/[0.03]"
+                    className="grid w-full grid-cols-[minmax(0,1.2fr)_1fr_5.5rem] items-center gap-4 py-2.5 text-left text-[0.8125rem] hover:bg-white/[0.03]"
                   >
                     <span className="flex min-w-0 items-center gap-2">
                       <span className={node.online ? '' : 'text-muted-foreground'}>{naming === 'ip' ? node.ip : node.name}</span>

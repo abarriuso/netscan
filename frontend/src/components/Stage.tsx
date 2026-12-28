@@ -54,7 +54,7 @@ export default function Stage({ title, lead, figures = [], beside, error, onRetr
         </div>
       </header>
       {children}
-      <footer className="flex flex-wrap items-end justify-between gap-x-12 gap-y-3 pb-4 text-xs text-muted-foreground">
+      <footer className="flex flex-wrap items-end justify-between gap-x-12 gap-y-3 pb-4 text-xs text-muted-foreground max-lg:pt-6">
         {hint && <p className="max-w-[34rem] leading-relaxed">{hint}</p>}
         {controls && <div className="flex flex-wrap items-center gap-x-6 gap-y-2 lg:ml-auto">{controls}</div>}
       </footer>

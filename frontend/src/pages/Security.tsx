@@ -103,7 +103,9 @@ function Ranked({ device: d }: { device: SecurityDevice }) {
           </span>
           <span className="mt-0.5 block text-xs tabular-nums text-muted-foreground">{[d.ip, d.vendor, t('roleName', d.role), !d.online && t('offline')].filter(Boolean).join(' · ')}</span>
         </span>
-        <Bar percent={d.score} className={`max-sm:hidden ${LEVEL_BAR[d.level]}`} />
+        <span className="max-sm:hidden">
+          <Bar percent={d.score} className={LEVEL_BAR[d.level]} />
+        </span>
         <span className="text-right">
           <RiskScore risk={d} />
         </span>
