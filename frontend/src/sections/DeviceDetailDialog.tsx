@@ -73,7 +73,7 @@ function DeviceDetail({ mac }: { mac: string }) {
         <Actions profile={profile} onChanged={refresh} />
 
         <Tabs defaultValue="overview" className="mt-7">
-          <TabsList data-testid="device-tabs" aria-label={t('ddSections')} className="grid grid-cols-3 border-b border-white/10 sm:grid-cols-6">
+          <TabsList data-testid="device-tabs" aria-label={t('ddSections')} className="grid grid-cols-[repeat(3,auto)] border-b border-white/10 sm:grid-cols-6">
             {TABS.map((tab) => (
               <TabsTrigger key={tab} value={tab} className="word -mb-px h-auto py-2.5 text-[0.8125rem]">
                 {t(`dd_${tab}`)}
