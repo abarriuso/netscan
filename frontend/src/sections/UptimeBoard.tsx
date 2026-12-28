@@ -122,7 +122,7 @@ export default function UptimeBoard() {
                   <td className="text-xs text-muted-foreground max-md:order-last md:text-right" title={d.state_since_exact ? fmtDateTime(d.state_since) : t('uptimeSinceHint')}>
                     {t(d.online ? 'uptimeUpFor' : 'uptimeDownFor', `${d.state_since && !d.state_since_exact ? '≥\u00a0' : ''}${fmtAgo(d.state_since)}`)}
                     {!d.online && (
-                      <button onClick={() => wake(d.mac, d.name)} title="Wake-on-LAN" className="ml-3 min-h-6 whitespace-nowrap text-primary hover:underline">
+                      <button onClick={() => wake(d.mac, d.name)} title="Wake-on-LAN" className="-my-2.5 ml-3 min-h-11 whitespace-nowrap text-primary hover:underline">
                         {t('wake')}
                       </button>
                     )}

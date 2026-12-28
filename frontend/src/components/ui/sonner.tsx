@@ -11,9 +11,8 @@ const STYLE = {
   fontFamily: 'inherit',
 } as CSSProperties
 
-// Clear of the bar at the top, which on small screens has a second row of tabs.
+// Clear of the bar at the top.
 const OFFSET = { top: 'calc(var(--bar) + 1rem)' }
-const MOBILE_OFFSET = { top: 'calc(var(--bar) + 3rem)' }
 
 /** The notices that come and go in a corner. */
 export function Toaster(props: ToasterProps) {
@@ -30,7 +29,7 @@ export function Toaster(props: ToasterProps) {
       toastOptions={{ classNames: { error: '[&_[data-icon]]:text-destructive', warning: '[&_[data-icon]]:text-warn' } }}
       style={STYLE}
       offset={OFFSET}
-      mobileOffset={MOBILE_OFFSET}
+      mobileOffset={OFFSET}
       {...props}
     />
   )

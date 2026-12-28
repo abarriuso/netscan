@@ -71,7 +71,7 @@ export default function ScanMenu({ scanning, onScan }: { scanning: boolean; onSc
           className="press flex h-8 items-center gap-2 rounded-full bg-primary pl-4 pr-3 text-[0.8125rem] font-medium text-primary-foreground hover:brightness-110 disabled:opacity-60"
         >
           {scanning ? t('scanning') : t('runScan')}
-          <ChevronDown className="h-3.5 w-3.5" />
+          <ChevronDown className={`h-3.5 w-3.5 ${scanning ? 'max-sm:hidden' : ''}`} />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[min(26rem,calc(100vw-2rem))] p-2">

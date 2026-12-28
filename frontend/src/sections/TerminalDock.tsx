@@ -263,10 +263,10 @@ function Log({ feed, height }: { feed: FeedLine[]; height: number }) {
           ))}
         </div>
         <Segmented label={t('termLevel')} value={level} onChange={setLevel} options={LEVELS.map((l) => ({ value: l, label: <span className="text-xs">{t('levelFrom', l)}</span> }))} className="gap-x-4" />
-        <div className="ml-auto flex items-center">
-          <label className="mr-3 flex items-center gap-2 border-b border-white/20 focus-within:border-primary">
-            <Search className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('termSearch')} aria-label={t('termSearch')} className="h-7 w-48 bg-transparent outline-none placeholder:text-muted-foreground" />
+        <div className="ml-auto flex min-w-0 items-center">
+          <label className="mr-3 flex min-w-0 items-center gap-2 border-b border-white/20 focus-within:border-primary">
+            <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('termSearch')} aria-label={t('termSearch')} className="h-7 w-48 min-w-0 bg-transparent outline-none placeholder:text-muted-foreground" />
           </label>
           {missed > 0 && <span className="mr-1 tabular-nums text-primary">{t('termNew', missed)}</span>}
           <button onClick={() => setPaused(paused ? null : feed)} title={t(paused ? 'termResume' : 'termPause')} aria-label={t(paused ? 'termResume' : 'termPause')} className="icon-button">
