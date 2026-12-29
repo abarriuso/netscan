@@ -12,6 +12,7 @@ multi-port scans stay restricted to private ranges (see /api/scans).
 from __future__ import annotations
 
 import ipaddress
+import json
 import ssl
 from typing import Any
 
@@ -132,8 +133,14 @@ def dns_bench(req: DnsBenchRequest) -> dict[str, Any]:
     if not servers:
         if state.gateway_ip:
             servers.append(state.gateway_ip)
-        for inst in [*state.settings.adguard, *state.settings.pihole]:
-            host = getattr(inst, "host", "")
+        hosts = [inst.host for inst in state.settings.adguard if inst.enabled]
+        hosts += [inst.host for inst in state.settings.pihole if inst.enabled]
+        # The ones added from the dashboard live in the database, not in the settings.
+        for kind in ("adguard", "pihole"):
+            for row in state.store.list_integrations(kind=kind):
+                if row.enabled:
+                    hosts.append(json.loads(row.config_json).get("host", ""))
+        for host in hosts:
             try:
                 ipaddress.ip_address(host)
                 servers.append(host)

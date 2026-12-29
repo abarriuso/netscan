@@ -140,3 +140,21 @@ def test_tail_reads_only_the_end(tmp_path):
     log = tmp_path / "big.log"
     log.write_text("".join(f"line {i}\n" for i in range(50000)), encoding="utf-8")
     assert _tail(log, 3) == ["line 49997", "line 49998", "line 49999"]
+
+
+def test_dns_bench_includes_resolvers_added_from_the_dashboard(tmp_path, monkeypatch):
+    client = _client(tmp_path)
+    for name, host, enabled in (("on", "192.168.1.2", True), ("off", "192.168.1.3", False)):
+        resp = client.post(
+            "/api/settings/integrations",
+            json={"kind": "adguard", "name": name, "enabled": enabled, "config": {"host": host}},
+        )
+        assert resp.status_code == 201
+    asked: list[str] = []
+    monkeypatch.setattr(
+        "netscan.api.routes_toolbox.diag.dns_benchmark",
+        lambda name, servers, rtype, rounds: asked.extend(servers) or {},
+    )
+    assert client.post("/api/tools/dns-bench", json={}).status_code == 200
+    assert "192.168.1.2" in asked
+    assert "192.168.1.3" not in asked

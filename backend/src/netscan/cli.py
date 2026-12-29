@@ -235,6 +235,9 @@ def serve(
         factory=True,
         host=listen_host,
         port=port or settings.api_port,
+        # An open dashboard holds WebSockets that only end on their next message:
+        # without a limit, Ctrl+C waits for them for as long as nothing happens.
+        timeout_graceful_shutdown=3,
     )
 
 
@@ -334,6 +337,9 @@ def up(
         factory=True,
         host=listen_host,
         port=listen_port,
+        # An open dashboard holds WebSockets that only end on their next message:
+        # without a limit, Ctrl+C waits for them for as long as nothing happens.
+        timeout_graceful_shutdown=3,
     )
 
 

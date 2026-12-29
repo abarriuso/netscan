@@ -5,6 +5,12 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ## [Unreleased]
 
+### Corregido — cierre del servidor y comparativa de DNS
+- **Ctrl+C con el panel abierto** se quedaba esperando a que el panel cerrase su
+  conexión: ahora el servidor espera como mucho 3 segundos.
+- **La comparativa de DNS** incluye los AdGuard y Pi-hole añadidos desde el
+  panel, no solo los de `netscan.yaml`, y se salta los desactivados.
+
 ### Corregido — API desde otro origen (CORS)
 - **`NETSCAN_API_CORS_ORIGINS` separada por comas**, como dice el README: el
   servidor no arrancaba si no era una lista JSON, que sigue valiendo. También se

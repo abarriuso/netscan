@@ -1182,6 +1182,9 @@ def main() -> None:
         factory=True,
         host=settings.api_host,
         port=settings.api_port,
+        # An open dashboard holds WebSockets that only end on their next message:
+        # without a limit, Ctrl+C waits for them for as long as nothing happens.
+        timeout_graceful_shutdown=3,
     )
 
 
