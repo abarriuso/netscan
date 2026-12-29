@@ -600,7 +600,7 @@ técnico (traza) queda en el log de NetScan, no en el cliente.
   nivel, o expórtala como `.log` para reportar un fallo.
 - **`403` / errores de CORS desde otro equipo.** Añade el origen del navegador
   (ej. `http://192.168.1.50:3000`) a `NETSCAN_API_CORS_ORIGINS` (lista separada
-  por comas).
+  por comas; con Docker, en `api_cors_origins` de `netscan.yaml`).
 - **Una integración (Proxmox/TrueNAS/AdGuard) sale en rojo.** Verifica URL,
   credenciales y que el destino sea alcanzable desde el host de NetScan. El
   `detail` del error de la integración dice qué falló (DNS, TLS, auth…).

@@ -594,7 +594,7 @@ stays in the NetScan log, not in the client.
   level, or export it as a `.log` for a bug report.
 - **`403` / CORS errors from another machine.** Add the browser's origin (e.g.
   `http://192.168.1.50:3000`) to `NETSCAN_API_CORS_ORIGINS` (comma-separated
-  list).
+  list; with Docker, set `api_cors_origins` in `netscan.yaml`).
 - **An integration (Proxmox/TrueNAS/AdGuard) shows red.** Check the URL,
   credentials and that the target is reachable from the NetScan host. The
   integration error's `detail` says what failed (DNS, TLS, auth…).
