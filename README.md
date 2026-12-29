@@ -569,7 +569,7 @@ stays in the NetScan log, not in the client.
 | `413` | File too large (e.g. integration logo) | The logo cannot exceed 2 MB |
 | `415` | Unsupported content type | Upload PNG/JPG/SVG for the logo |
 | `422` | Field validation failed | The `detail` lists which field fails |
-| `429` | Too many requests | Poll less often or wait |
+| `429` | Ten different wrong tokens from your address within a minute | Wait a minute; until then the right token is refused too |
 | `500` | Unhandled internal error | Check the NetScan logs (see below) |
 
 ## Troubleshooting

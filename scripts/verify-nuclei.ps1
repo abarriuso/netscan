@@ -1,5 +1,7 @@
 # Verifica la integridad de nuclei: compara el zip descargado con el
 # checksum oficial publicado por ProjectDiscovery en GitHub.
+# Solo ASCII: Windows PowerShell 5.1 lee este fichero como ANSI, y una raya
+# larga dentro de un mensaje cerraba la cadena y cambiaba el resultado.
 $ErrorActionPreference = 'Stop'
 $rel = Invoke-RestMethod https://api.github.com/repos/projectdiscovery/nuclei/releases/latest
 Write-Host "Release: $($rel.tag_name)"
@@ -17,8 +19,8 @@ $official = ($chk -split "`n" | Where-Object { $_ -match $zipAsset.name } | Sele
 Write-Host "SHA256 local:    $local"
 Write-Host "SHA256 official: $($official.ToLower())"
 if ($local -eq $official.ToLower()) {
-    Write-Host "RESULT: MATCH — the binary is the official ProjectDiscovery build"
+    Write-Host "RESULT: MATCH. The binary is the official ProjectDiscovery build"
 } else {
-    Write-Host "RESULT: NO MATCH — something is wrong, do not install"
+    Write-Host "RESULT: NO MATCH. Something is wrong, do not install"
 }
 Remove-Item $zip -ErrorAction SilentlyContinue
