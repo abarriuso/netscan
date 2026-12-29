@@ -76,6 +76,10 @@ def run_tool(binary: str, args: list[str], timeout: int = DEFAULT_TIMEOUT) -> st
 
     The exact command line, exit code, duration and output size go to the
     event feed, so the dashboard terminal shows what really ran.
+
+    Undecodable bytes are replaced, not raised: these tools echo what the
+    scanned host sends (a page title in Latin-1, a raw banner), and one such
+    byte must not end the scan.
     """
     if not shutil.which(binary):
         emit("tool", f"{binary}: not installed — stage skipped", "debug", tool=binary)
@@ -87,7 +91,8 @@ def run_tool(binary: str, args: list[str], timeout: int = DEFAULT_TIMEOUT) -> st
         proc = subprocess.run(
             [binary, *args],
             capture_output=True,
-            text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout,
             check=False,
         )
@@ -157,16 +162,20 @@ RUSTSCAN_BATCH = 1000
 _rustscan_slot = threading.Semaphore(1)
 
 
-def rustscan_ports(ip: str, timeout: int = 60) -> list[int]:
-    """Fast full-range port discovery with RustScan (``-g`` greppable output)."""
+def rustscan_ports(ip: str, timeout: int = 60) -> list[int] | None:
+    """Fast full-range port discovery with RustScan (``-g`` greppable output).
+
+    None means it did not run to the end (missing, timeout, error); [] means
+    it swept every port and none answered.
+    """
     with _rustscan_slot:
         out = run_tool(
             "rustscan",
             ["-a", ip, "-g", "-b", str(RUSTSCAN_BATCH), "--ulimit", str(RUSTSCAN_BATCH + 500)],
             timeout,
         )
-    if not out:
-        return []
+    if out is None:
+        return None
     for line in out.splitlines():
         if "->" in line:
             try:
@@ -267,14 +276,13 @@ def testssl_scan(target: str, timeout: int = 180) -> list[dict[str, str]]:
         subprocess.run(
             ["testssl.sh", "--quiet", "--color", "0", f"--jsonfile={out_path}", target],
             capture_output=True,
-            text=True,
             timeout=timeout,
             check=False,
         )
         import json as _json
 
         try:
-            with open(out_path, encoding="utf-8") as f:
+            with open(out_path, encoding="utf-8", errors="replace") as f:
                 raw = _json.load(f)
         except (OSError, ValueError):
             return []

@@ -219,6 +219,7 @@ def _subprocess_echo(ip: str, timeout: float) -> float | None:
             ["ping", count_flag, "1", wait_flag, wait_val, ip],
             capture_output=True,
             text=True,
+            errors="replace",
             timeout=timeout + 2,
             check=False,
         )

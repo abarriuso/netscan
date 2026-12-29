@@ -41,16 +41,16 @@ without swapping").
 
 5 ICMP echoes per device (`scan.speedtest_pings`), timeout `scan.ping_timeout`.
 
-- **latency avg / min / max** — over the echoes that answered (ms).
-- **jitter** — mean absolute difference between consecutive RTTs (RFC 3550
+- **latency avg / min / max**: over the echoes that answered (ms).
+- **jitter**: mean absolute difference between consecutive RTTs (RFC 3550
   style), ms. 0 with a single sample.
-- **packet loss** — echoes lost / echoes sent × 100. If ICMP is filtered but a
+- **packet loss**: echoes lost / echoes sent × 100. If ICMP is filtered but a
   TCP port answers, RTT, jitter and loss are measured over 5 TCP handshakes to
   that port instead (loss = failed handshakes). If nothing answers, loss and
   quality are **—**.
-- **TCP handshake** — connect time to every known open port; the mean is
+- **TCP handshake**: connect time to every known open port; the mean is
   shown (ms).
-- **throughput** (opt-in, `use_throughput`) — HTTP GET of up to 4 MiB from a
+- **throughput** (opt-in, `use_throughput`): HTTP GET of up to 4 MiB from a
   web port. The clock starts at the **first body byte** (TCP/TLS set-up and
   server think time are latency, not bandwidth); responses under 256 KiB are
   rejected as too small to measure. Mbit/s (10⁶ bit/s).
@@ -69,27 +69,27 @@ first, stopping at the first answer:
 
 1. ICMP echo
 2. TCP `connect()` to up to 3 known open ports
-3. ARP who-has (Windows `SendARP`, unprivileged — catches hosts that drop
+3. ARP who-has (Windows `SendARP`, unprivileged; it catches hosts that drop
    everything else). Proves L2 presence; no RTT is reported for it.
 
-- **State with hysteresis** — a device becomes **down** after
+- **State with hysteresis**: a device becomes **down** after
   `scan.live_down_after` (default 3) consecutive failed probes, **up** again on
   the first answer. Transitions go to the device timeline and, if
   `alert_on_device_down`, to alerts.
-- **"up for ≥ X"** — the `≥` means the state started before NetScan began
+- **"up for ≥ X"**: the `≥` means the state started before NetScan began
   watching that device (after a restart), so X is a lower bound.
-- **Uptime buckets** — probe counters aggregated per device per 5 min
+- **Uptime buckets**: probe counters aggregated per device per 5 min
   (`probes`, `up`, RTT sum/count/min/max), kept 35 days.
 - **Availability %** = probes answered / probes sent in the window
-  (1 h, 24 h, 7 d, 30 d) — only over the time NetScan was running.
+  (1 h, 24 h, 7 d, 30 d), only over the time NetScan was running.
 - **Coverage %** = probes sent / probes that would have been sent if NetScan
   had run the whole window. "100 % availability at 3 % coverage" means "never
   seen down in the 3 % of the window that was observed".
-- **Timeline bars** — one bar per slot (window / N): green ≥ 99.5 %, lime
+- **Timeline bars**: one bar per slot (window / N): green ≥ 99.5 %, lime
   ≥ 95 %, amber ≥ 80 %, red < 80 %, **grey = no data** (never counted as down).
-- **Outage** — a confirmed down transition until the next up transition.
+- **Outage**: a confirmed down transition until the next up transition.
   **MTTR** = mean duration of the closed outages in the last 30 days.
-- **Gateway RTT / Internet RTT** — the default gateway and the
+- **Gateway RTT / Internet RTT**: the default gateway and the
   `scan.live_wan_targets` (default 1.1.1.1, 8.8.8.8) are pinged every tick;
   **Internet loss** = targets that did not answer, averaged over the last
   minute. Comparing LAN vs gateway vs WAN tells "my LAN" from "my ISP".

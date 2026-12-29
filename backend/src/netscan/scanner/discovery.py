@@ -68,6 +68,7 @@ def check_prereqs() -> None:
                 ["sc", "query", "npcap"],
                 capture_output=True,
                 text=True,
+                errors="replace",
                 timeout=5,
                 check=False,
             )
@@ -200,7 +201,12 @@ def default_gateway() -> str | None:
                     return socket.inet_ntoa(bytes.fromhex(fields[2])[::-1])
         elif system == "Windows":
             out = subprocess.run(
-                ["route", "print", "-4", "0.0.0.0"], capture_output=True, text=True, timeout=5, check=False
+                ["route", "print", "-4", "0.0.0.0"],
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=5,
+                check=False,
             ).stdout
             for line in out.splitlines():
                 fields = line.split()
@@ -209,7 +215,12 @@ def default_gateway() -> str | None:
                     return fields[2]
         else:  # macOS / BSD
             out = subprocess.run(
-                ["route", "-n", "get", "default"], capture_output=True, text=True, timeout=5, check=False
+                ["route", "-n", "get", "default"],
+                capture_output=True,
+                text=True,
+                errors="replace",
+                timeout=5,
+                check=False,
             ).stdout
             match = re.search(r"gateway:\s*(\S+)", out)
             if match:
@@ -284,7 +295,12 @@ def neighbor_states() -> dict[str, tuple[str, str]]:
         return {}
     try:
         text = subprocess.run(
-            ["ip", "-4", "neigh", "show"], capture_output=True, text=True, timeout=3, check=False
+            ["ip", "-4", "neigh", "show"],
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=3,
+            check=False,
         ).stdout
     except (OSError, subprocess.SubprocessError):
         return {}
@@ -299,7 +315,9 @@ def neighbor_table() -> dict[str, str]:
             text = Path("/proc/net/arp").read_text()
         else:
             args = ["arp", "-a"] if system == "Windows" else ["arp", "-an"]
-            text = subprocess.run(args, capture_output=True, text=True, timeout=10, check=False).stdout
+            text = subprocess.run(
+                args, capture_output=True, text=True, errors="replace", timeout=10, check=False
+            ).stdout
     except (OSError, subprocess.SubprocessError):
         return {}
     return parse_neighbor_output(text, system)

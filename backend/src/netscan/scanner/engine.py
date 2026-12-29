@@ -88,15 +88,19 @@ def _enrich_device(
     if ports_to_scan:
         # RustScan pipeline: ultra-fast full-range discovery, then nmap -sV.
         # Falls back to the built-in threaded socket scan when unavailable.
-        rustscan_ports: list[int] = []
+        rustscan_ports: list[int] | None = None
         if cfg.use_rustscan and caps.tools.get("rustscan"):
             rustscan_ports = tools.rustscan_ports(dev.ip)
         if rustscan_ports:
             dev.open_ports = [
                 PortInfo(port=p, service=ports_to_scan.get(p, "unknown")) for p in sorted(rustscan_ports)
             ]
+            dev.all_ports_probed = True
         else:
             dev.open_ports = enrich.scan_ports(dev.ip, ports_to_scan, cfg.workers, cfg.port_timeout)
+            # An empty sweep is only believed if the built-in scan agrees: when
+            # that one does find a port, RustScan was missing answers.
+            dev.all_ports_probed = rustscan_ports is not None and not dev.open_ports
         if cfg.use_nmap and caps.tools.get("nmap") and dev.open_ports:
             versions = tools.nmap_service_scan(dev.ip, [p.port for p in dev.open_ports])
             for port_info in dev.open_ports:

@@ -4,8 +4,11 @@ Copyright (C) 2026 The NetScan contributors.
 SPDX-License-Identifier: GPL-2.0-or-later
 """
 
+import pytest
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
+from netscan.api import app as app_module
 from netscan.api import deps
 from netscan.api.app import create_app
 from netscan.config import Settings
@@ -61,18 +64,55 @@ def test_auth_required_when_token_set(tmp_path):
     assert client.get("/api/devices", headers={"Authorization": "Bearer secret123"}).status_code == 200
 
 
-def test_auth_limiter_counts_only_wrong_tokens(tmp_path):
+def _status(client, token=None):
+    return client.get("/api/devices", headers={"X-API-Key": token} if token else {}).status_code
+
+
+def test_auth_limiter_counts_only_new_guesses(tmp_path):
     deps.init_state(Settings(data_dir=tmp_path, api_token="secret123"))
     client = TestClient(create_app())
     # The dashboard's first load fires a dozen requests before the token
     # dialog is even shown: none of them carries a guess, none may lock out.
-    for _ in range(20):
-        assert client.get("/api/devices").status_code == 401
-    statuses = [client.get("/api/devices", headers={"X-API-Key": "wrong"}).status_code for _ in range(12)]
-    assert statuses[:10] == [401] * 10
-    assert statuses[-1] == 429
-    # Throttled for wrong guesses, but the right token still gets through.
-    assert client.get("/api/devices", headers={"X-API-Key": "secret123"}).status_code == 200
+    assert [_status(client) for _ in range(20)] == [401] * 20
+    # Neither may a browser or a Prometheus that still has the old token.
+    assert [_status(client, "old-token") for _ in range(20)] == [401] * 20
+    assert _status(client, "secret123") == 200
+
+
+def test_auth_limiter_blocks_guessing(tmp_path, monkeypatch):
+    deps.init_state(Settings(data_dir=tmp_path, api_token="secret123"))
+    app = create_app()
+    client = TestClient(app)
+    assert [_status(client, f"guess-{i}") for i in range(12)] == [401] * 10 + [429] * 2
+    # The right token must not stand out from the guesses, on any door.
+    resp = client.get("/api/devices", headers={"X-API-Key": "secret123"})
+    assert resp.status_code == 429
+    assert int(resp.headers["retry-after"]) > 0
+    for path in ("/ws/progress", "/ws/events"):
+        with (
+            pytest.raises(WebSocketDisconnect) as closed,
+            client.websocket_connect(f"{path}?token=secret123"),
+        ):
+            pass
+        assert closed.value.code == 4429
+    # Only that address is held back, and only until the window is over.
+    assert _status(TestClient(app, client=("192.168.1.77", 50000)), "secret123") == 200
+    monkeypatch.setattr(app_module, "_AUTH_FAIL_WINDOW_S", 0.0)
+    assert _status(client, "secret123") == 200
+
+
+def test_websocket_guesses_count_too(tmp_path):
+    deps.init_state(Settings(data_dir=tmp_path, api_token="secret123"))
+    client = TestClient(create_app())
+    for i in range(10):
+        path = "/ws/progress" if i % 2 else "/ws/events"
+        with (
+            pytest.raises(WebSocketDisconnect) as closed,
+            client.websocket_connect(f"{path}?token=guess-{i}"),
+        ):
+            pass
+        assert closed.value.code == 4401
+    assert _status(client, "secret123") == 429
 
 
 def test_non_ascii_token_is_a_401_not_a_500(tmp_path):
@@ -103,7 +143,6 @@ def test_device_patch_404(tmp_path):
 
 
 def test_scan_conflict_409_and_start_202(tmp_path, monkeypatch):
-    from netscan.api import app as app_module
     from netscan.models import ScanResult
 
     monkeypatch.setattr(
@@ -133,9 +172,6 @@ def test_scan_conflict_409_and_start_202(tmp_path, monkeypatch):
 
 
 def test_ws_progress_requires_token(tmp_path):
-    import pytest
-    from starlette.websockets import WebSocketDisconnect
-
     deps.init_state(Settings(data_dir=tmp_path, api_token="t0ken"))
     client = TestClient(create_app(), base_url="http://127.0.0.1")
     with pytest.raises(WebSocketDisconnect), client.websocket_connect("/ws/progress"):

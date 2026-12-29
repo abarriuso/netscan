@@ -76,6 +76,19 @@ def test_ports_outside_the_probed_scope_are_kept():
     assert stored == [22, 8006]
 
 
+def test_a_full_sweep_closes_ports_outside_the_scan_list():
+    """31337 is on no port list: only RustScan ever sees it open, or closed."""
+    store = InventoryStore("sqlite:///:memory:")
+    store.record_scan(_result([_dev(ports=[22, 31337], all_ports_probed=True)]))
+    # A scan without RustScan says nothing about 31337.
+    assert store.record_scan(_result([_dev(ports=[22])])) == []
+    alerts = store.record_scan(_result([_dev(ports=[22], all_ports_probed=True)]))
+    assert [a.kind for a in alerts] == ["ports_changed"]
+    assert "closed 31337" in alerts[0].detail
+    stored = [p["port"] for p in json.loads(store.list_devices()[0].open_ports_json)]
+    assert stored == [22]
+
+
 def test_unresponsive_host_is_not_diffed():
     store = InventoryStore("sqlite:///:memory:")
     store.record_scan(_result([_dev(ports=[22, 80])]))

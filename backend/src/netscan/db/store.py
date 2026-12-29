@@ -278,11 +278,12 @@ class InventoryStore:
 
         Ports outside this pass's probed set are kept (a quick scan after a
         full one must not forget the extended ports), so a port only counts
-        as *closed* if it was probed. A host that answered nothing at all
-        this time (no ICMP reply, no open port) is not diffed: that is a
-        transient miss, not a reconfiguration. Before, an empty result never
-        overwrote the stored list, so closed ports stayed in the inventory
-        forever.
+        as *closed* if it was probed. RustScan probes them all, whatever the
+        set says: ignoring that, a port only RustScan had found never closed.
+        A host that answered nothing at all this time (no ICMP reply, no open
+        port) is not diffed: that is a transient miss, not a reconfiguration.
+        Before, an empty result never overwrote the stored list, so closed
+        ports stayed in the inventory forever.
         """
         new_ports = {p.port: p.model_dump() for p in dev.open_ports}
         if not scope:
@@ -299,8 +300,9 @@ class InventoryStore:
             old_ports = {}
         responsive = bool(new_ports) or dev.latency_ms is not None
         if responsive:
-            merged = {**{k: v for k, v in old_ports.items() if k not in scope}, **new_ports}
-            closed = sorted(k for k in old_ports if k in scope and k not in new_ports)
+            probed = set(old_ports) if dev.all_ports_probed else scope
+            merged = {**{k: v for k, v in old_ports.items() if k not in probed}, **new_ports}
+            closed = sorted(k for k in old_ports if k in probed and k not in new_ports)
         else:
             merged = {**old_ports, **new_ports}
             closed = []

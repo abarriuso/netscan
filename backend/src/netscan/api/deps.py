@@ -10,7 +10,6 @@ import asyncio
 import contextlib
 import threading
 import time
-from collections import defaultdict, deque
 from datetime import datetime
 from pathlib import Path
 
@@ -60,8 +59,9 @@ class AppState:
         self.gateway_ip: str | None = None
         self.local_ip: str | None = None
         self.network_cidr: str | None = None
-        # Failed-auth timestamps per client IP (rate limiting; see api/app.py).
-        self.auth_failures: dict[str, deque[float]] = defaultdict(lambda: deque(maxlen=50))
+        # When each wrong token was first tried, by (client IP, hash of the
+        # token). Rate limiting; see _check_token in api/app.py.
+        self.auth_failures: dict[tuple[str, int], float] = {}
         self._unsubscribe = bus.subscribe(self._on_event)
 
     def capabilities(self, refresh: bool = False) -> tools.Capabilities:
