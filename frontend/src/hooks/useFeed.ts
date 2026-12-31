@@ -8,11 +8,11 @@ export function useEventStreamConnection() {
   useEffect(() => acquireEventStream(), [])
 }
 
-export function useBackLines(): FeedLine[] {
+function useBackLines(): FeedLine[] {
   return useSyncExternalStore(subscribeBack, backLines, backLines)
 }
 
-export function useFrontLines(): FeedLine[] {
+function useFrontLines(): FeedLine[] {
   return useSyncExternalStore(subscribeFront, frontLines, frontLines)
 }
 

@@ -55,9 +55,10 @@ export function fmtDuration(seconds: number | null | undefined): string {
   return parts.join(NB)
 }
 
-function scaled(v: number, base: number, units: readonly string[]): { v: number; unit: string; step: number } {
+/** `slack`: how far below `base` a value already rounds up to it, so 1,023.99 KiB reads 1.00 MiB and not 1,024.0 KiB. */
+function scaled(v: number, base: number, units: readonly string[], slack: number): { v: number; unit: string; step: number } {
   let step = 0
-  while (Math.abs(v) >= base && step < units.length - 1) {
+  while (Math.abs(v) >= base - slack && step < units.length - 1) {
     v /= base
     step++
   }
@@ -67,14 +68,14 @@ function scaled(v: number, base: number, units: readonly string[]): { v: number;
 /** Bytes with IEC prefixes: 512 B · 3.42 KiB · 12.0 MiB */
 export function fmtBytes(bytes: number | null | undefined): string {
   if (!isNum(bytes)) return DASH
-  const { v, unit, step } = scaled(bytes, 1024, ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'])
+  const { v, unit, step } = scaled(bytes, 1024, ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'], 0.05)
   return `${fmtNum(v, step === 0 ? 0 : v < 10 ? 2 : 1)}${NB}${unit}`
 }
 
 /** Bits per second (SI): 850 bit/s · 12.4 kbit/s · 940 Mbit/s · 2.50 Gbit/s */
 export function fmtBitRate(bitsPerSec: number | null | undefined): string {
   if (!isNum(bitsPerSec)) return DASH
-  const { v, unit, step } = scaled(bitsPerSec, 1000, ['bit/s', 'kbit/s', 'Mbit/s', 'Gbit/s', 'Tbit/s'])
+  const { v, unit, step } = scaled(bitsPerSec, 1000, ['bit/s', 'kbit/s', 'Mbit/s', 'Gbit/s', 'Tbit/s'], 0.5)
   return `${fmtNum(v, step === 0 || v >= 100 ? 0 : v < 10 ? 2 : 1)}${NB}${unit}`
 }
 

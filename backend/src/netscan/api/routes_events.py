@@ -67,7 +67,9 @@ async def ws_events(ws: WebSocket) -> None:
         )
         for event in backlog["events"]:
             await ws.send_text(json.dumps(event))
-        last_sent = backlog["events"][-1]["seq"] if backlog["events"] else since
+        # Never past the server's own count: after a restart the client's
+        # ``since`` is, and every new event would look already sent.
+        last_sent = backlog["events"][-1]["seq"] if backlog["events"] else min(since, backlog["last_seq"])
         while True:
             event = await queue.get()
             if event["seq"] <= last_sent:

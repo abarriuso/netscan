@@ -158,10 +158,6 @@ def ping_host(ip: str, timeout: float = 1.0) -> float | None:
     return rtt
 
 
-def scan_port(ip: str, port: int, timeout: float = 0.5) -> bool:
-    return connect_time(ip, port, timeout) is not None
-
-
 def connect_time(ip: str, port: int, timeout: float = 0.5) -> float | None:
     """TCP connect() to ip:port; handshake time in ms if open, else None."""
     try:

@@ -375,30 +375,25 @@ class InventoryStore:
         """Keep only the newest ``keep`` metric samples per device."""
         macs = session.exec(select(MetricSample.device_mac).distinct()).all()
         for mac in macs:
-            ids = session.exec(
+            newest = (
                 select(MetricSample.id)
                 .where(MetricSample.device_mac == mac)
                 .order_by(MetricSample.created_at.desc())  # type: ignore[attr-defined]
-            ).all()
-            for sample_id in ids[keep:]:
-                obj = session.get(MetricSample, sample_id)
-                if obj is not None:
-                    session.delete(obj)
+                .limit(keep)
+            )
+            session.exec(
+                delete(MetricSample).where(
+                    MetricSample.device_mac == mac,  # type: ignore[arg-type]
+                    MetricSample.id.not_in(newest),  # type: ignore[union-attr]
+                )
+            )
         session.commit()
 
     @staticmethod
     def _prune_scans(session: Session, keep: int = SCAN_RETENTION) -> None:
         """Drop the oldest scans beyond ``keep`` so the DB does not grow forever."""
-        ids = session.exec(
-            select(ScanRecord.id).order_by(ScanRecord.started_at.desc())  # type: ignore[attr-defined]
-        ).all()
-        stale = ids[keep:]
-        if not stale:
-            return
-        for scan_id in stale:
-            record = session.get(ScanRecord, scan_id)
-            if record is not None:
-                session.delete(record)
+        newest = select(ScanRecord.id).order_by(ScanRecord.started_at.desc()).limit(keep)  # type: ignore[attr-defined]
+        session.exec(delete(ScanRecord).where(ScanRecord.id.not_in(newest)))  # type: ignore[union-attr]
         session.commit()
 
     def list_devices(self) -> list[DeviceRecord]:
@@ -523,20 +518,26 @@ class InventoryStore:
         Chronological (oldest first), newest ``limit``.
         """
         with Session(self.engine) as session:
+            # Only the samples of the newest ``limit`` scans are read.
+            scans = session.exec(
+                select(MetricSample.created_at)
+                .where(MetricSample.source == "scan")
+                .distinct()
+                .order_by(MetricSample.created_at.desc())  # type: ignore[attr-defined]
+                .limit(limit)
+            ).all()
+            if not scans:
+                return []
             rows = list(
                 session.exec(
                     select(MetricSample)
-                    .where(MetricSample.source == "scan")
+                    .where(MetricSample.source == "scan", MetricSample.created_at >= scans[-1])
                     .order_by(MetricSample.created_at.asc())  # type: ignore[attr-defined]
                 ).all()
             )
         buckets: dict[datetime, list[MetricSample]] = {}
-        order: list[datetime] = []
         for sample in rows:
-            if sample.created_at not in buckets:
-                buckets[sample.created_at] = []
-                order.append(sample.created_at)
-            buckets[sample.created_at].append(sample)
+            buckets.setdefault(sample.created_at, []).append(sample)
 
         def _avg(values: list[float | None]) -> float | None:
             nums = [v for v in values if v is not None]
@@ -547,8 +548,7 @@ class InventoryStore:
             return round(sum(nums) / len(nums)) if nums else None
 
         points: list[dict[str, object]] = []
-        for ts in order:
-            samples = buckets[ts]
+        for ts, samples in buckets.items():
             points.append(
                 {
                     "t": iso(ts),
@@ -562,24 +562,27 @@ class InventoryStore:
                     "devices_responding": sum(1 for sm in samples if sm.latency_ms is not None),
                 }
             )
-        return points[-limit:]
+        return points
 
     def scan_history(self, limit: int = 100) -> list[dict[str, object]]:
         """Metadata of recent scans over time (chronological, newest ``limit``)."""
         with Session(self.engine) as session:
-            rows = list(
-                session.exec(
-                    select(ScanRecord).order_by(ScanRecord.started_at.asc())  # type: ignore[attr-defined]
-                ).all()
-            )
+            # Columns, not records: each one carries its whole result as JSON.
+            rows = session.exec(
+                select(
+                    ScanRecord.started_at, ScanRecord.duration_s, ScanRecord.total_devices, ScanRecord.network
+                )
+                .order_by(ScanRecord.started_at.desc())  # type: ignore[attr-defined]
+                .limit(limit)
+            ).all()
         return [
             {
-                "started_at": iso(r.started_at),
-                "duration_s": r.duration_s,
-                "total_devices": r.total_devices,
-                "network": r.network,
+                "started_at": iso(started_at),
+                "duration_s": duration_s,
+                "total_devices": total_devices,
+                "network": network,
             }
-            for r in rows[-limit:]
+            for started_at, duration_s, total_devices, network in reversed(rows)
         ]
 
     def record_speedtest(self, mac: str, metrics) -> bool:  # metrics: DeviceMetrics

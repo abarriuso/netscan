@@ -52,6 +52,14 @@ describe('unit formatting', () => {
     expect(fmtBytes(250 * 1024 ** 3)).toBe(text('250.0 GiB'))
   })
 
+  it('never shows a full 1024 or 1000 of a smaller unit', () => {
+    expect(fmtBytes(1024 ** 2 - 1)).toBe(text('1.00 MiB'))
+    expect(fmtBytes(1023)).toBe(text('1,023 B'))
+    expect(fmtBytes(1023.9 * 1024)).toBe(text('1,023.9 KiB'))
+    expect(fmtBitRate(999_999)).toBe(text('1.00 Mbit/s'))
+    expect(fmtBitRate(999_400)).toBe(text('999 kbit/s'))
+  })
+
   it('rates are bits per second with SI (1000) prefixes', () => {
     expect(fmtBitRate(850)).toBe(text('850 bit/s'))
     expect(fmtBitRate(12_400)).toBe(text('12.4 kbit/s'))

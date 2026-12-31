@@ -13,6 +13,9 @@ _TITLES = {
     "mac_changed": "NetScan — IP/MAC changed",
     "device_down": "NetScan — device down",
     "device_back": "NetScan — device back",
+    "ports_changed": "NetScan — open ports changed",
+    "ip_conflict": "NetScan — IP conflict",
+    "gateway_mac_changed": "NetScan — gateway MAC changed",
 }
 
 
@@ -31,7 +34,7 @@ def send_alerts(alerts: list[AlertRecord], urls: list[str]) -> int:
 
     sent = 0
     for alert in alerts:
-        title = _TITLES.get(alert.kind, "NetScan — alerta")
+        title = _TITLES.get(alert.kind, "NetScan — alert")
         if client.notify(title=title, body=alert.detail):
             sent += 1
     return sent
