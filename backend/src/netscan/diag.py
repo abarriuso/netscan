@@ -229,7 +229,13 @@ def _encode_name(name: str) -> bytes:
     out = b""
     for label in name.rstrip(".").split("."):
         if label:
-            out += bytes([len(label)]) + label.encode("idna")
+            try:
+                raw = label.encode("idna")  # its length, not the label's: "ñ" takes 7 bytes
+            except UnicodeError as exc:
+                raise DiagError(f"Invalid DNS name: {name!r}") from exc
+            if not 1 <= len(raw) <= 63:
+                raise DiagError(f"Invalid DNS name: {name!r}")
+            out += bytes([len(raw)]) + raw
     return out + b"\0"
 
 
@@ -282,6 +288,27 @@ def _rdata(data: bytes, rtype: int, offset: int, length: int) -> str:
     return raw.hex()
 
 
+def _parse_answer(data: bytes) -> tuple[int, list[dict[str, Any]]]:
+    """(flags, answer records) of a DNS response. A truncated or malformed
+    packet raises IndexError or struct.error."""
+    flags, qd, an = struct.unpack("!HHH", data[2:8])
+    offset = 12
+    for _ in range(qd):
+        _, offset = _read_name(data, offset)
+        offset += 4
+    answers: list[dict[str, Any]] = []
+    for _ in range(an):
+        rname, offset = _read_name(data, offset)
+        rtype, _rclass, ttl, rdlen = struct.unpack("!HHIH", data[offset : offset + 10])
+        offset += 10
+        type_name = next((k for k, v in QTYPES.items() if v == rtype), str(rtype))
+        answers.append(
+            {"name": rname, "type": type_name, "ttl_s": ttl, "data": _rdata(data, rtype, offset, rdlen)}
+        )
+        offset += rdlen
+    return flags, answers
+
+
 def dns_query(name: str, qtype: str = "A", server: str = "1.1.1.1", timeout: float = 2.0) -> dict[str, Any]:
     qtype = qtype.upper()
     if qtype not in QTYPES:
@@ -321,22 +348,11 @@ def dns_query(name: str, qtype: str = "A", server: str = "1.1.1.1", timeout: flo
                 "answers": [],
             }
         elapsed = round((time.perf_counter() - start) * 1000, 3)
-    flags, qd, an = struct.unpack("!HHH", data[2:8])
+    try:
+        flags, answers = _parse_answer(data)
+    except (IndexError, struct.error) as exc:
+        raise DiagError(f"{server} sent a malformed DNS answer") from exc
     rcode = _RCODES.get(flags & 0x0F, str(flags & 0x0F))
-    offset = 12
-    for _ in range(qd):
-        _, offset = _read_name(data, offset)
-        offset += 4
-    answers = []
-    for _ in range(an):
-        rname, offset = _read_name(data, offset)
-        rtype, _rclass, ttl, rdlen = struct.unpack("!HHIH", data[offset : offset + 10])
-        offset += 10
-        type_name = next((k for k, v in QTYPES.items() if v == rtype), str(rtype))
-        answers.append(
-            {"name": rname, "type": type_name, "ttl_s": ttl, "data": _rdata(data, rtype, offset, rdlen)}
-        )
-        offset += rdlen
     emit(
         "toolbox",
         f"dig @{server} {name} {qtype} → {rcode} in {fmt_ms(elapsed)} · "
@@ -546,11 +562,17 @@ def http_check(url: str, timeout: float = 8.0, max_bytes: int = 4 * 1024 * 1024)
     """GET with a phase-by-phase timing breakdown (like curl -w)."""
     if "://" not in url:
         url = "http://" + url
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+        explicit_port = parts.port  # raises when it is not 0-65535
+    except ValueError as exc:
+        raise DiagError(f"Invalid URL: {exc}") from exc
     if parts.scheme not in ("http", "https") or not parts.hostname:
         raise DiagError("URL must be http:// or https:// with a host")
     host = validate_target(parts.hostname)
-    port = parts.port or (443 if parts.scheme == "https" else 80)
+    default_port = 443 if parts.scheme == "https" else 80
+    port = explicit_port or default_port
+    host_header = host if port == default_port else f"{host}:{port}"
     path = parts.path or "/"
     if parts.query:
         path += "?" + parts.query
@@ -571,7 +593,7 @@ def http_check(url: str, timeout: float = 8.0, max_bytes: int = 4 * 1024 * 1024)
             tls_version = sock.version()
         t_req = time.perf_counter()
         request = (
-            f"GET {path} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: NetScan-diag/1\r\n"
+            f"GET {path} HTTP/1.1\r\nHost: {host_header}\r\nUser-Agent: NetScan-diag/1\r\n"
             "Accept: */*\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n"
         )
         sock.sendall(request.encode())

@@ -32,7 +32,7 @@ export const FLIGHT_MS = 1100
 /** The last block sets off this much after the first. */
 const STAGGER_MS = 320
 
-export function poseOf(b: Block): Pose {
+function poseOf(b: Block): Pose {
   const [r, g, bl] = b.color
   return { x: b.x, y: b.y ?? 0, z: b.z, w: b.w, d: b.d, h: b.h, r, g, b: bl, alpha: b.alpha ?? 1, glow: b.glow ?? 0.85 }
 }

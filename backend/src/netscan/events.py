@@ -93,6 +93,8 @@ class EventBus:
         """Events with ``seq`` greater than the given one (oldest first)."""
         limit = max(1, min(limit, self.capacity))
         with self._lock:
+            if seq > self._seq:
+                seq = 0  # a client from before a server restart: numbering began again at 1
             events = [e for e in self._buf if e["seq"] > seq]
             first = self._buf[0]["seq"] if self._buf else self._seq + 1
             last = self._seq

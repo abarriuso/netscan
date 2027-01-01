@@ -13,6 +13,7 @@ is reported as unavailable and skipped.
 from __future__ import annotations
 
 import contextlib
+import json
 import os
 import shlex
 import shutil
@@ -105,8 +106,9 @@ def run_tool(binary: str, args: list[str], timeout: int = DEFAULT_TIMEOUT) -> st
     elapsed = time.perf_counter() - start
     level = "info" if proc.returncode == 0 else "warning"
     detail = ""
-    if proc.returncode != 0 and proc.stderr:
-        detail = f" · stderr: {proc.stderr.strip().splitlines()[-1][:200]}"
+    stderr_lines = (proc.stderr or "").strip().splitlines()  # empty for a blank stderr
+    if proc.returncode != 0 and stderr_lines:
+        detail = f" · stderr: {stderr_lines[-1][:200]}"
     emit(
         "tool",
         f"{binary}: exit {proc.returncode} in {fmt_s(elapsed)} · {len(proc.stdout.splitlines())} lines of output{detail}",
@@ -193,18 +195,21 @@ def rustscan_ports(ip: str, timeout: int = 60) -> list[int] | None:
 
 
 def parse_nuclei_line(line: str) -> dict[str, str] | None:
-    """Parse one JSON line of nuclei output."""
-    import json as _json
-
+    """Parse one JSON line of nuclei output; None if it is not a finding."""
     try:
-        data = _json.loads(line)
+        data = json.loads(line)
     except ValueError:
         return None
+    if not isinstance(data, dict):
+        return None
+    info = data.get("info")
+    if not isinstance(info, dict):
+        info = {}
     return {
         "tool": "nuclei",
         "template": str(data.get("template-id", data.get("templateID", ""))),
-        "severity": str(data.get("info", {}).get("severity", "")),
-        "name": str(data.get("info", {}).get("name", "")),
+        "severity": str(info.get("severity", "")),
+        "name": str(info.get("name", "")),
         "matched_at": str(data.get("matched-at", data.get("matched", ""))),
     }
 
@@ -279,11 +284,9 @@ def testssl_scan(target: str, timeout: int = 180) -> list[dict[str, str]]:
             timeout=timeout,
             check=False,
         )
-        import json as _json
-
         try:
             with open(out_path, encoding="utf-8", errors="replace") as f:
-                raw = _json.load(f)
+                raw = json.load(f)
         except (OSError, ValueError):
             return []
     except (subprocess.TimeoutExpired, OSError):

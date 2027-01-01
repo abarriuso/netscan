@@ -32,7 +32,7 @@ import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 from statistics import fmean
 
 from netscan.db.models import AlertRecord
@@ -89,6 +89,17 @@ class _Pending:
     rtt_n: int = 0
     rtt_min: float | None = None
     rtt_max: float | None = None
+
+    def merge(self, other: _Pending) -> None:
+        """Add another set of counters for the same device and bucket."""
+        self.probes += other.probes
+        self.up += other.up
+        self.rtt_sum += other.rtt_sum
+        self.rtt_n += other.rtt_n
+        if other.rtt_min is not None:
+            self.rtt_min = other.rtt_min if self.rtt_min is None else min(self.rtt_min, other.rtt_min)
+        if other.rtt_max is not None:
+            self.rtt_max = other.rtt_max if self.rtt_max is None else max(self.rtt_max, other.rtt_max)
 
 
 class LiveMonitor:
@@ -398,7 +409,30 @@ class LiveMonitor:
         with self._lock:
             pending, self._pending = self._pending, {}
         self._last_flush = time.monotonic()
-        rows = [
+        try:
+            self._store.add_uptime(self._as_rows(pending))
+        except Exception:
+            logger.exception("Could not flush uptime counters")
+            # Put them back so the next flush retries instead of losing data,
+            # adding to whatever was counted meanwhile.
+            with self._lock:
+                for key, p in pending.items():
+                    self._pending.setdefault(key, _Pending()).merge(p)
+            return
+        # The counters are stored: a failure from here on must not put them
+        # back, or the next flush would add the same probes twice.
+        try:
+            if answered:
+                self._store.touch_devices(answered, now or datetime.now())
+            if time.monotonic() - self._last_prune > 3600:
+                self._last_prune = time.monotonic()
+                self._store.prune_live()
+        except Exception:
+            logger.exception("Could not update last_seen or prune old live data")
+
+    @staticmethod
+    def _as_rows(pending: dict[tuple[str, datetime], _Pending]) -> list[dict[str, object]]:
+        return [
             {
                 "mac": mac,
                 "bucket_start": start,
@@ -411,36 +445,11 @@ class LiveMonitor:
             }
             for (mac, start), p in pending.items()
         ]
-        try:
-            self._store.add_uptime(rows)
-            if answered:
-                self._store.touch_devices(answered, now or datetime.now())
-            if time.monotonic() - self._last_prune > 3600:
-                self._last_prune = time.monotonic()
-                self._store.prune_live()
-        except Exception:
-            logger.exception("Could not flush uptime counters")
-            # Put them back so the next flush retries instead of losing data.
-            with self._lock:
-                for (mac, start), p in pending.items():
-                    self._pending.setdefault((mac, start), p)
 
     def pending_rows(self) -> list[dict[str, object]]:
         """Unflushed counters, so API reads include the current bucket."""
         with self._lock:
-            return [
-                {
-                    "mac": mac,
-                    "bucket_start": start,
-                    "probes": p.probes,
-                    "up": p.up,
-                    "rtt_sum_ms": p.rtt_sum,
-                    "rtt_count": p.rtt_n,
-                    "rtt_min_ms": p.rtt_min,
-                    "rtt_max_ms": p.rtt_max,
-                }
-                for (mac, start), p in self._pending.items()
-            ]
+            return self._as_rows(self._pending)
 
     def snapshot(self) -> dict:
         with self._lock:
@@ -458,7 +467,3 @@ class LiveMonitor:
                 "tick_ms": self.last_tick_ms,
                 "monitoring_since": iso(self.started_at),
             }
-
-
-def window_start(hours: float, now: datetime | None = None) -> datetime:
-    return (now or datetime.now()) - timedelta(hours=hours)

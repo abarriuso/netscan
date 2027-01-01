@@ -136,11 +136,12 @@ def probe_tls(host: str, port: int, timeout: float = 4.0) -> TlsInfo | None:
         info.self_signed = cert.issuer == cert.subject
     except ValueError:
         pass  # unparsable cert: keep whatever we already have
-    expiry = (
-        f"expires in {info.days_remaining} d"
-        if (info.days_remaining or 0) >= 0
-        else f"EXPIRED {-(info.days_remaining or 0)} d ago"
-    )
+    if info.days_remaining is None:
+        expiry = "expiry unknown (unreadable certificate)"
+    elif info.days_remaining >= 0:
+        expiry = f"expires in {info.days_remaining} d"
+    else:
+        expiry = f"EXPIRED {-info.days_remaining} d ago"
     emit(
         "tls",
         f"{host}:{port} {info.version} · subject {info.subject or '?'} · issuer {info.issuer or '?'} · {expiry}"

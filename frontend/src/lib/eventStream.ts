@@ -14,6 +14,9 @@ const BASE = import.meta.env.VITE_API_URL ?? ''
 
 let lines: FeedLine[] = []
 let lastSeq = 0
+// How many times the server was seen to start again: its numbering restarts at
+// 1, and the lines already on screen keep their ids.
+let epoch = 0
 let state: StreamState = 'connecting'
 let ws: WebSocket | null = null
 let refs = 0
@@ -44,7 +47,7 @@ function setState(next: StreamState) {
 export function toLine(e: BusEvent): FeedLine {
   const t = Date.parse(e.ts) // naive ISO = local time, which is what the server wrote
   return {
-    id: `be-${e.seq}`,
+    id: epoch ? `be-${epoch}-${e.seq}` : `be-${e.seq}`,
     origin: 'back',
     seq: e.seq,
     t: Number.isFinite(t) ? t : Date.now(),
@@ -63,6 +66,14 @@ function push(events: BusEvent[]) {
   const next = lines.concat(fresh.map(toLine))
   lines = next.length > CAPACITY ? next.slice(next.length - CAPACITY) : next
   notify()
+}
+
+/** The server's newest number is behind ours only if it was restarted: start
+ *  over with it, or every new event would be taken for an old one. */
+function followServer(serverLast: unknown) {
+  if (typeof serverLast !== 'number' || serverLast >= lastSeq) return
+  lastSeq = 0
+  epoch += 1
 }
 
 function gap(count: number) {
@@ -109,7 +120,8 @@ async function pollOnce() {
       setState('offline')
       return
     }
-    const body = (await resp.json()) as { events: BusEvent[]; dropped: number }
+    const body = (await resp.json()) as { events: BusEvent[]; last_seq?: number; dropped: number }
+    followServer(body.last_seq)
     gap(body.dropped)
     push(body.events)
     if (state !== 'live') setState('polling')
@@ -175,6 +187,7 @@ function connect() {
     try {
       const data = JSON.parse(ev.data)
       if (data && data.type === 'hello') {
+        followServer(data.last_seq)
         gap(data.dropped ?? 0)
         return
       }

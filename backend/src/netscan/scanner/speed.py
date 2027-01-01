@@ -25,7 +25,7 @@ import socket
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from itertools import pairwise
-from statistics import fmean, pstdev
+from statistics import fmean
 from typing import Any
 
 from netscan.events import emit, fmt_ms
@@ -66,13 +66,9 @@ def latency_stats(ip: str, count: int = 5, timeout: float = 1.0) -> dict[str, fl
             "jitter_ms": None,
             "packet_loss_pct": loss_pct,
         }
-    # Jitter as the mean absolute successive difference (RFC 3550 style),
-    # falling back to population stdev for a single successful sample.
-    if len(samples) > 1:
-        diffs = [abs(b - a) for a, b in pairwise(samples)]
-        jitter = round(fmean(diffs), 3) if diffs else round(pstdev(samples), 3)
-    else:
-        jitter = 0.0
+    # Jitter as the mean absolute successive difference (RFC 3550 style); a
+    # single answered echo has none.
+    jitter = round(fmean(abs(b - a) for a, b in pairwise(samples)), 3) if len(samples) > 1 else 0.0
     stats: dict[str, float | None] = {
         "latency_avg_ms": round(fmean(samples), 3),
         "latency_min_ms": round(min(samples), 3),

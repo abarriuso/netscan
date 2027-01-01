@@ -173,6 +173,8 @@ def _parse_ports(spec: str) -> dict[int, str]:
                 rng = range(int(part), int(part) + 1)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=f"Bad port spec: {part!r}") from exc
+        if not rng:  # "100-50" scanned nothing and answered "0 ports open"
+            raise HTTPException(status_code=400, detail=f"Bad port range: {part!r} runs backwards")
         for p in rng:
             if not 1 <= p <= 65535:
                 raise HTTPException(status_code=400, detail=f"Port out of range: {p}")
